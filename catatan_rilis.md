@@ -29,7 +29,8 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 18. [#1819](https://github.com/OpenSID/OpenDK/issues/1819) Label salah di Pengaturan Jenis Penyakit dan Tipe Regulasi.
 19. [#1820](https://github.com/OpenSID/OpenDK/issues/1820) Halaman Visi dan Misi di website menampilkan tulisan "null" jika Visi/Misi belum diisi.
 20. [#1821](https://github.com/OpenSID/OpenDK/issues/1821) Pesan validasi Event dan FAQ memakai label form.
-21. [#1822](https://github.com/OpenSID/OpenDK/issues/1822)  Tabel DataTables FAQ, Prosedur, dan Regulasi masih berbahasa Inggris.
+21. [#1822](https://github.com/OpenSID/OpenDK/issues/1822) Tabel DataTables FAQ, Prosedur, dan Regulasi masih berbahasa Inggris.
+22. [#1824](https://github.com/OpenSID/OpenDK/issues/1824) Tambah Slide tanpa gambar hanya menampilkan "Gagal!! Slide gagal ditambah!" tanpa menyebut penyebabnya.
 
 #### TEKNIS
 

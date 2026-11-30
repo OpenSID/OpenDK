@@ -69,10 +69,7 @@
                 ],
                 order: [
                     [0, 'asc']
-                ],
-                language: {
-                    url: '{{ asset('bower_components/datatables.net/i18n/id.json') }}'
-                }
+                ]
             });
         });
     </script>

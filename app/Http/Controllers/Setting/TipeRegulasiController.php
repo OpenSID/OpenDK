@@ -42,7 +42,7 @@ class TipeRegulasiController extends Controller
     public function index()
     {
         $page_title = 'Tipe Regulasi';
-        $page_description = 'Daftar TIpe Regulasi';
+        $page_description = 'Daftar Tipe Regulasi';
 
         return view('setting.tipe_regulasi.index', compact('page_title', 'page_description'));
     }

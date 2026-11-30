@@ -85,7 +85,7 @@
                     [0, 'asc']
                 ],
                 language: {
-                    url: '{{ asset('plugins/datatables/id.json') }}'
+                    url: '{{ asset('bower_components/datatables.net/i18n/id.json') }}'
                 }
             });
         });

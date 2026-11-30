@@ -24,10 +24,10 @@
             if (!profile) return;            
 
             $('#visimisi-container').html(`<h3 class="box-title text-bold text-center">VISI</h3>
-                <p>${profile.visi}</p>
+                <p>${profile.visi || 'Visi belum tersedia.'}</p>
                 <hr>
                 <h3 class="box-title text-bold text-center">MISI</h3>
-                <p>${profile.misi}</p>`);
+                <p>${profile.misi || 'Misi belum tersedia.'}</p>`);
         });
     })
 </script>

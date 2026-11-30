@@ -26,7 +26,12 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 15. [#1813](https://github.com/OpenSID/OpenDK/issues/1813) Perbaikan Batasi unduh dokumen hanya untuk dokumen terbit dan belum kedaluwarsa.
 16. [#1815](https://github.com/OpenSID/OpenDK/issues/1815) Dashboard admin 504 saat tabel visitors besar.
 17. [#1817](https://github.com/OpenSID/OpenDK/issues/1817) Halaman Statistik Pengunjung (counter) sangat lambat: tabel visitors tanpa index.
-
+18. [#1819](https://github.com/OpenSID/OpenDK/issues/1819) Label salah di Pengaturan Jenis Penyakit dan Tipe Regulasi.
+19. [#1820](https://github.com/OpenSID/OpenDK/issues/1820) Halaman Visi dan Misi di website menampilkan tulisan "null" jika Visi/Misi belum diisi.
+20. [#1821](https://github.com/OpenSID/OpenDK/issues/1821) Pesan validasi Event dan FAQ memakai label form.
+21. [#1822](https://github.com/OpenSID/OpenDK/issues/1822) Tabel DataTables FAQ, Prosedur, dan Regulasi masih berbahasa Inggris.
+22. [#1824](https://github.com/OpenSID/OpenDK/issues/1824) Tambah Slide tanpa gambar hanya menampilkan "Gagal!! Slide gagal ditambah!" tanpa menyebut penyebabnya.
+23. [#1825](https://github.com/OpenSID/OpenDK/issues/1825) kunci versi FilePond dari unpkg agar logo Media Terkait bisa diunggah.
 
 #### TEKNIS
 

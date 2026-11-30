@@ -164,6 +164,17 @@ class Visitor extends Model
             now()->addMinutes(5),
             fn () => self::summaryStats()
         );
+
+    }
+    
+    /* jumlah kemunculan tiap user_agent, dihitung di database (satu baris per string unik) */
+    public static function countByUserAgent(): \Illuminate\Support\Collection
+    {
+        return self::query()
+            ->select('user_agent')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('user_agent')
+            ->pluck('total', 'user_agent');
     }
 
     public static function countAllVisitors()

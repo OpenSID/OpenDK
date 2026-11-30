@@ -24,6 +24,8 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 13. [#1798](https://github.com/OpenSID/OpenDK/issues/1798) Perbaikan Cache listDesa terus diperpanjang dan tidak membedakan parameter $all.
 14. [#1799](https://github.com/OpenSID/OpenDK/issues/1799) Perbaikan getFeeds() error jika item RSS tidak punya author dan gagal per feed.
 15. [#1813](https://github.com/OpenSID/OpenDK/issues/1813) Perbaikan Batasi unduh dokumen hanya untuk dokumen terbit dan belum kedaluwarsa.
+16. [#1815](https://github.com/OpenSID/OpenDK/issues/1815) Dashboard admin 504 saat tabel visitors besar.
+17. [#1817](https://github.com/OpenSID/OpenDK/issues/1817) Halaman Statistik Pengunjung (counter) sangat lambat: tabel visitors tanpa index.
 
 
 #### TEKNIS

@@ -6,8 +6,8 @@ function MenuEditor(e, s) {
             labelLock: '<i class="fa fa-lock clickable"></i>',
             labelUnlock: '<i class="fa fa-unlock clickable"></i>',
             textConfirmDelete: "Item ini akan dihapus, apakah anda yakin ?",
-            textConfirmShow: "Item ini akan aktifkan, apakah anda yakin ?",
-            textConfirmUnshow: "Item ini akan nonaktifkan, apakah anda yakin ?",
+            textConfirmShow: "Item ini akan diaktifkan, apakah Anda yakin?",
+            textConfirmUnshow: "Item ini akan dinonaktifkan, apakah Anda yakin?",
             iconPicker: {
                 cols: 4,
                 rows: 4,

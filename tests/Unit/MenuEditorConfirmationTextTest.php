@@ -18,6 +18,12 @@ test('konfirmasi menu memakai SweetAlert, bukan dialog bawaan browser', function
         ->not->toMatch('/[^.\w]confirm\(/');
 });
 
+test('halaman menu memuat SweetAlert sebelum menu editor dipakai', function () {
+    $view = file_get_contents(dirname(__DIR__, 2) . '/resources/views/setting/nav_menu/index.blade.php');
+
+    expect($view)->toContain("@include('partials.asset_sweetalert')");
+});
+
 test('teks konfirmasi nonaktifkan menu memakai kalimat yang benar', function () use ($menuEditorScript) {
     $script = file_get_contents($menuEditorScript);
 

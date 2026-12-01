@@ -4,7 +4,7 @@
     <div class="col-md-8">
         <div class="box box-primary">
             <div class="box-header">
-                <h3 class="box-title text-bold"><i id="title-container" class="fa fa-arrow-circle-right fa-lg text-blue"></i> {{ $page_title ?? 'Potensi' }}<span id="potensi-judul-kategori"></span></h3>
+                <h3 class="box-title text-bold"><i id="title-container" class="fa fa-arrow-circle-right fa-lg text-blue"></i> {{ $page_title ?? 'Potensi' }}</h3>
             </div>
             <!-- /.box-header -->
             <div class="box-body">
@@ -79,8 +79,6 @@
                         var items = response.data || response;
 
                         var html = renderPotensi(items);
-                        var namaKategori = (slug && items.length > 0 && items[0].attributes.tipe) ? items[0].attributes.tipe.nama_kategori : '';
-                        $('#potensi-judul-kategori').text(namaKategori ? ': ' + namaKategori : '');
                         var $container = $('#potensi-container .post.clearfix');
 
                         $container.html(html);

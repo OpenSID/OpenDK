@@ -69,10 +69,7 @@
                 ],
                 order: [
                     [0, 'asc']
-                ],
-                language: {
-                    url: '{{ asset('plugins/datatables/id.json') }}'
-                }
+                ]
             });
         });
     </script>

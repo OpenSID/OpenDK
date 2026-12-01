@@ -34,7 +34,6 @@ namespace Tests\Feature\Content;
 use App\Models\Slide;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Tests\CrudTestCase;
 
 beforeEach(function () {
     Storage::fake('public');
@@ -78,6 +77,21 @@ describe('Slide CRUD', function () {
         $response = $this->post(route('setting.slide.store'), $invalidData);
 
         $response->assertSessionHasErrors(['judul', 'deskripsi']);
+    });
+
+    test('store fails with validation error on gambar when gambar is missing', function () {
+        $invalidData = [
+            'judul' => 'Slide Tanpa Gambar',
+            'deskripsi' => 'Deskripsi slide tanpa gambar.',
+        ];
+
+        $response = $this->post(route('setting.slide.store'), $invalidData);
+
+        $response->assertSessionHasErrors(['gambar' => 'Isian Gambar wajib diisi.']);
+        $response->assertSessionMissing('error');
+        $this->assertDatabaseMissing('slides', [
+            'judul' => 'Slide Tanpa Gambar',
+        ]);
     });
 
     test('edit displays edit form', function () {

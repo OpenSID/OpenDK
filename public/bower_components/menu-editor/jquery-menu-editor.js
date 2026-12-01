@@ -1,3 +1,19 @@
+function menuEditorConfirm(text, onConfirm) {
+    Swal.fire({
+        title: text,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Ya",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#3085d6",
+        cancelButtonColor: "#d33"
+    }).then(function (result) {
+        if (result.isConfirmed) {
+            onConfirm();
+        }
+    });
+}
+
 function MenuEditor(e, s) {
     var t = $("#" + e).data("level", "0"),
         l = {
@@ -164,12 +180,14 @@ function MenuEditor(e, s) {
     t.sortableLists(l.listOptions), c.on("change", (function (e) {
         i.find("[name=icon]").val(e.icon)
     })), t.on("click", ".btnRemove", (function (s) {
-        if (s.preventDefault(), confirm(l.textConfirmDelete)) {
-            var n = $(this).closest("ul");
-            $(this).closest("li").remove();
+        s.preventDefault();
+        var btn = $(this);
+        menuEditorConfirm(l.textConfirmDelete, function () {
+            var n = btn.closest("ul");
+            btn.closest("li").remove();
             var o = !1;
             void 0 !== n.attr("id") && (o = n.attr("id").toString() === e), n.children().length || o || (n.prev("div").children(".sortableListsOpener").first().remove(), n.remove()), MenuEditor.updateButtons(t)
-        }
+        });
     })), t.on("click", ".btnEdit", (function (e) {
         e.preventDefault(),
         function (e) {
@@ -181,28 +199,30 @@ function MenuEditor(e, s) {
             }(n = $(this).closest("li"))
     })),t.on("click", ".btnShow", (function (s) {
         s.preventDefault();
-        if (confirm(l.textConfirmUnshow)) {
-            var n = $(this).closest("li");
+        var btn = $(this);
+        menuEditorConfirm(l.textConfirmUnshow, function () {
+            var n = btn.closest("li");
             var data = n.data();  
             if (data.is_show) {
                 data.is_show = false;
                 n.data('is_show', false);
 
-                $(this).removeClass("btn btn-warning btnShow").addClass("btn btn-dark btnUnshow").html(l.labelLock).attr("title", "Menu tidak aktif");
+                btn.removeClass("btn btn-warning btnShow").addClass("btn btn-dark btnUnshow").html(l.labelLock).attr("title", "Menu tidak aktif");
             }
-        }
+        });
     })), t.on("click", ".btnUnshow", (function (s) {
         s.preventDefault();
-        if (confirm(l.textConfirmShow)) {
-            var n = $(this).closest("li");
+        var btn = $(this);
+        menuEditorConfirm(l.textConfirmShow, function () {
+            var n = btn.closest("li");
             var data = n.data();  
             if (data.is_show === false) {
                 data.is_show = true;
                 n.data('is_show', true);
 
-                $(this).removeClass("btn btn-danger btnUnshow").addClass("btn btn-warning btnShow").html(l.labelUnlock).attr("title", "Menu aktif");
+                btn.removeClass("btn btn-danger btnUnshow").addClass("btn btn-warning btnShow").html(l.labelUnlock).attr("title", "Menu aktif");
             }
-        }
+        });
     })),
     t.on("click", ".btnUp", (function (e) {
         e.preventDefault();

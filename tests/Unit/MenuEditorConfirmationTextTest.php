@@ -10,6 +10,14 @@ test('teks konfirmasi aktifkan menu memakai kalimat yang benar', function () use
         ->not->toContain('Item ini akan aktifkan, apakah anda yakin ?');
 });
 
+test('konfirmasi menu memakai SweetAlert, bukan dialog bawaan browser', function () use ($menuEditorScript) {
+    $script = file_get_contents($menuEditorScript);
+
+    expect($script)
+        ->toContain('Swal.fire(')
+        ->not->toMatch('/[^.\w]confirm\(/');
+});
+
 test('teks konfirmasi nonaktifkan menu memakai kalimat yang benar', function () use ($menuEditorScript) {
     $script = file_get_contents($menuEditorScript);
 

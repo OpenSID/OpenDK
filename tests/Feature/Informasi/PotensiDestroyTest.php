@@ -49,7 +49,7 @@ test('hapus potensi dengan berkas gambar yang tidak ada tetap redirect ke daftar
     $response->assertRedirect(route('informasi.potensi.index'));
     $response->assertSessionHas('success', 'Potensi Berhasil dihapus!');
     $response->assertSessionMissing('error');
-    $this->assertDatabaseMissing('potensi', ['id' => $potensi->id]);
+    $this->assertDatabaseMissing('das_potensi', ['id' => $potensi->id]);
 });
 
 test('hapus potensi menghapus berkas gambar dari disk', function () {
@@ -73,5 +73,5 @@ test('hapus potensi menghapus berkas gambar dari disk', function () {
     $response->assertRedirect(route('informasi.potensi.index'));
     $response->assertSessionHas('success', 'Potensi Berhasil dihapus!');
     expect(File::exists($absolute))->toBeFalse();
-    $this->assertDatabaseMissing('potensi', ['id' => $potensi->id]);
+    $this->assertDatabaseMissing('das_potensi', ['id' => $potensi->id]);
 });

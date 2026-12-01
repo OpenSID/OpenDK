@@ -86,3 +86,13 @@ it('escapes the category slug rendered inside the potensi page script', function
     $response->assertDontSee($payload, false);
     $response->assertSee('var slug = ', false);
 });
+
+it('menampilkan nama kategori di elemen terpisah, bukan di dalam ikon judul', function () {
+    $response = $this->get('/potensi/' . $this->tipePotensi->slug);
+
+    $response->assertOk();
+    // Ikon judul harus tetap kosong agar huruf nama kategori tidak ikut gaya ikon (issue #1833)
+    $response->assertSee('<i id="title-container" class="fa fa-arrow-circle-right fa-lg text-blue"></i>', false);
+    $response->assertSee('id="potensi-judul-kategori"', false);
+    $response->assertDontSee("\$('#title-container').text(", false);
+});

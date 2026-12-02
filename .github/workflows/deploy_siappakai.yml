@@ -1,11 +1,12 @@
 name: Deploy SiapPakai Update OpenDK with Ansible
 
 on:
-  release:
-    types: [published, edited, prereleased]
+  schedule:
+    - cron: '7 14 * * *' # 21:07 WIB
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: deploy-opendk-siappakai-rilis
@@ -13,19 +14,34 @@ concurrency:
 
 jobs:
   deploy:
-    # rilis dari branch 'master' & bukan prerelease
-    if: |
-      github.event.release.target_commitish == 'master' &&
-      github.event.release.prerelease == false &&
-      (github.event.action == 'published' || github.event.action == 'edited')
     name: Deploy SiapPakai Update OpenDK ke Server SiapPakai
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Ansible Code
+      - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
-      - name: Deploy via SSH using appleboy/ssh-action
+      - name: Check for pending release
+        id: pending
+        run: |
+          if [ -f .github/PENDING_RELEASE ]; then
+            echo "Found pending release marker"
+            cat .github/PENDING_RELEASE
+
+            TAG=$(jq -r '.tag' .github/PENDING_RELEASE)
+
+            echo "deploy=true" >> $GITHUB_OUTPUT
+            echo "tag=${TAG}" >> $GITHUB_OUTPUT
+            echo "Will deploy ${TAG}"
+          else
+            echo "No pending release found. Skipping deploy."
+            echo "deploy=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Deploy OpenDK ${{ steps.pending.outputs.tag }}
+        if: steps.pending.outputs.deploy == 'true'
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.CICD_SERVER_IP }}
@@ -37,3 +53,18 @@ jobs:
             cd ${{ secrets.CICD_SERVER_PATH }}
             nohup ansible-playbook -i inventories/production/inventory.yml playbooks/siappakai-update-opendk.yml --vault-password-file ~/.vault_pass.txt > /tmp/ansible-siappakai-update-opendk.log 2>&1 &
             echo "Ansible playbook started in background. Check /tmp/ansible-siappakai-update-opendk.log for output."
+
+      - name: Clear pending release marker
+        if: steps.pending.outputs.deploy == 'true'
+        run: |
+          TAG=$(jq -r '.tag' .github/PENDING_RELEASE)
+          BRANCH="${{ github.event.repository.default_branch }}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git rm .github/PENDING_RELEASE
+          git commit -m "Clear release marker after deploying ${TAG}"
+          git push origin HEAD:"${BRANCH}"
+
+          echo "Pending release marker cleared"

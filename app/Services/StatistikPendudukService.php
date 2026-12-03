@@ -31,11 +31,8 @@
 
 namespace App\Services;
 
-use App\Support\OutboundHttp;
 use App\Enums\LabelStatistik;
 use App\Models\Penduduk;
-use GuzzleHttp\Client;
-use GuzzleHttp\Promise\Utils;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -116,23 +113,20 @@ class StatistikPendudukService extends BaseApiService
                 $filtersAkta['filter[id]'] = 'akta-kelahiran';
                 $filtersAktaNikah['filter[id]'] = 'akta-nikah';
                 $filtersNikah['filter[id]'] = 'status-perkawinan';
-                $client = new Client(OutboundHttp::guzzleOptions(['base_uri' => $this->baseUrl, 'headers' => $this->header]));
-                $promises = Utils::unwrap([
-                    'penduduk' => $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filters]),
-                    'cacat' => $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filtersCacat]),
-                    'ktp' => $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filtersKtp]),
-                    'akta_kelahiran' => $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filtersAkta]),
-                    'nikah' => $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filtersNikah]),
-                    'akta_nikah' => $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filtersAktaNikah]),
+                $hasil = $this->fetchStatistikBatch([
+                    'penduduk' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters],
+                    'cacat' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersCacat],
+                    'ktp' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersKtp],
+                    'akta_kelahiran' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersAkta],
+                    'nikah' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersNikah],
+                    'akta_nikah' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersAktaNikah],
                 ]);
-
-                $responses = Utils::settle($promises)->wait();
-                $data = json_decode($responses['penduduk']['value']->getBody()->getContents(), true)['data'];
-                $dataCacat = json_decode($responses['cacat']['value']->getBody()->getContents(), true)['data'];
-                $dataKtp = json_decode($responses['ktp']['value']->getBody()->getContents(), true)['data'];
-                $dataAkta = json_decode($responses['akta_kelahiran']['value']->getBody()->getContents(), true)['data'];
-                $dataNikah = json_decode($responses['nikah']['value']->getBody()->getContents(), true)['data'];
-                $dataAktaNikah = json_decode($responses['akta_nikah']['value']->getBody()->getContents(), true)['data'];
+                $data = $hasil['penduduk'] ?? [];
+                $dataCacat = $hasil['cacat'] ?? [];
+                $dataKtp = $hasil['ktp'] ?? [];
+                $dataAkta = $hasil['akta_kelahiran'] ?? [];
+                $dataNikah = $hasil['nikah'] ?? [];
+                $dataAktaNikah = $hasil['akta_nikah'] ?? [];
                 if ($dataCacat) {
                     $totalDisabilitas  = collect($dataCacat)->filter(function ($q) {
                         return ! in_array($q['id'], [7, LabelStatistik::Jumlah, LabelStatistik::Total, LabelStatistik::BelumMengisi]);

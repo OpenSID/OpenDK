@@ -31,6 +31,7 @@
 
 namespace App\Http\Controllers\Api\Frontend;
 
+use App\Support\StatistikFailureTracker;
 use App\Repositories\StatistikPendudukApiRepository;
 use App\Transformers\StatistikPendudukTransformer;
 use Illuminate\Http\Request;
@@ -162,12 +163,26 @@ class StatistikPendudukController extends BaseController
     public function index(Request $request): Fractal|JsonResponse
     {
         $params = $request->only(['page', 'filter', 'search', 'sort', 'order', 'include','desa','tahun']);
-        $cacheKey = $this->getCacheKey('index', $params);        
-        return Cache::remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
-            $desa = $request->get('desa', 'Semua');
-            $tahun = $request->get('tahun', date('Y'));            
-            return $this->fractal($this->repository->data($desa, $tahun), new StatistikPendudukTransformer(), 'statistik-penduduk');    
-        });
+        $cacheKey = $this->getCacheKey('index', $params);
+
+        if (($hit = Cache::get($cacheKey)) !== null) {
+            return $hit;
+        }
+
+        $desa = $request->get('desa', 'Semua');
+        $tahun = $request->get('tahun', date('Y'));
+
+        StatistikFailureTracker::reset();
+        $respons = $this->fractal($this->repository->data($desa, $tahun), new StatistikPendudukTransformer(), 'statistik-penduduk');
+
+        if (StatistikFailureTracker::adaGagal()) {
+            // Data sebagian: jangan simpan ke cache halaman, dan beri tanda ke tampilan.
+            return $respons->respond(200, ['X-Statistik-Parsial' => '1']);
+        }
+
+        Cache::put($cacheKey, $respons, $this->getCacheDuration());
+
+        return $respons;
     }
     
     /**

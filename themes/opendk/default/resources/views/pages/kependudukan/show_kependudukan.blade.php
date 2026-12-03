@@ -267,6 +267,23 @@
             });
         });
 
+        // Peringatan saat sebagian atau seluruh data statistik gagal diambil (runbook 6.5).
+        function tampilkanPeringatanStatistik(xhr, gagalTotal) {
+            var parsial = !!(xhr && xhr.getResponseHeader && xhr.getResponseHeader('X-Statistik-Parsial') === '1');
+            var $pesan = $('#statistik_peringatan');
+            if ($pesan.length === 0) {
+                $pesan = $('<div id="statistik_peringatan" class="alert alert-warning" role="alert" style="display:none"></div>');
+                $('#total_penduduk').closest('.row').before($pesan);
+            }
+            if (gagalTotal) {
+                $pesan.text('Data statistik belum bisa dimuat karena layanan sedang sibuk. Coba muat ulang beberapa saat lagi.').show();
+            } else if (parsial) {
+                $pesan.text('Sebagian data statistik belum tersedia karena layanan sedang sibuk. Coba muat ulang beberapa saat lagi.').show();
+            } else {
+                $pesan.hide();
+            }
+        }
+
         function loadStatistikPenduduk() {
             let desa = $('#list_desa').val();
             let tahun = $('#list_year').val();
@@ -284,7 +301,8 @@
             $.ajax({
                 url: '{!! $urlApi !!}/statistik-penduduk?desa=' + desa + '&tahun=' + tahun,
                 method: 'GET',
-                success: function(response) {
+                success: function (response, status, xhr) {
+                    tampilkanPeringatanStatistik(xhr, false);
                     if (response.data && response.data.length > 0) {
                         statistikPendudukData = response.data[0].attributes;
 
@@ -298,6 +316,7 @@
                     }
                 },
                 error: function(xhr, status, error) {
+                    tampilkanPeringatanStatistik(null, true);
                     console.error('Error loading statistik penduduk:', error);
                     $('#total_penduduk').html('Error');
                     $('#total_lakilaki').html('Error');

@@ -31,11 +31,8 @@
 
 namespace App\Services;
 
-use App\Support\OutboundHttp;
 use App\Models\Penduduk;
 use Illuminate\Support\Facades\Log;
-use GuzzleHttp\Client;
-use GuzzleHttp\Promise\Utils;
 
 class StatistikChartPendudukService extends BaseApiService
 {
@@ -51,19 +48,19 @@ class StatistikChartPendudukService extends BaseApiService
                 if($did != 'Semua') {
                     $filters['filter[desa]'] = $did;
                 }
-                $client = new Client(OutboundHttp::guzzleOptions(['base_uri' => $this->baseUrl, 'headers' => $this->header]));
                 $requests = [];
                 foreach ($listYears as $year) {
                     $filters['filter[tahun]'] = $year;
-                    $requests[$year] = $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filters]);
-                }        
-                $promises = Utils::unwrap($requests);
-                
-                $responses = Utils::settle($promises)->wait();                
-                foreach ($responses as $key => $response) {
-                    $json = collect(json_decode($response['value']->getBody()->getContents(), true)['data'])->keyBy('id');                    
+                    $requests[$year] = ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters];
+                }
+                $hasil = $this->fetchStatistikBatch($requests);
+                foreach ($hasil as $key => $items) {
+                    if ($items === null) {
+                        continue; // tahun gagal diambil: jangan tampilkan sebagai nol
+                    }
+                    $json = collect($items)->keyBy('id');
                     $queryResultLaki = $json->get(1)['attributes']['jumlah'] ?? 0;
-                    $queryResultPerempuan = $json->get(2)['attributes']['jumlah'] ?? 0;                    
+                    $queryResultPerempuan = $json->get(2)['attributes']['jumlah'] ?? 0;
                     $data[] = ['year' => $key, 'value_lk' => $queryResultLaki, 'value_pr' => $queryResultPerempuan];
                 }
                 

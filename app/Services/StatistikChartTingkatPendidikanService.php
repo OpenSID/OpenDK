@@ -31,11 +31,8 @@
 
 namespace App\Services;
 
-use App\Support\OutboundHttp;
 use App\Enums\LabelStatistik;
 use App\Models\DataDesa;
-use GuzzleHttp\Client;
-use GuzzleHttp\Promise\Utils;
 use Illuminate\Support\Facades\DB;
 
 class StatistikChartTingkatPendidikanService extends BaseApiService
@@ -71,7 +68,6 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
 
     private function dataGabunganSemua()
     {
-        $client = new Client(OutboundHttp::guzzleOptions(['base_uri' => $this->baseUrl, 'headers' => $this->header]));
         $requests = [];
         $dataPendidikan = [];
         $filters = [
@@ -80,14 +76,16 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
         ];
         foreach (years_list() as $year) {
             $filters['filter[tahun]'] = $year;
-            $requests[$year] = $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filters]);
+            $requests[$year] = ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters];
         }
         try {
-            $promises = Utils::unwrap($requests);
-            $responses = Utils::settle($promises)->wait();
-            
-            foreach ($responses as $key => $response) {
-                $json = collect(json_decode($response['value']->getBody()->getContents(), true)['data']);            
+            $hasil = $this->fetchStatistikBatch($requests);
+
+            foreach ($hasil as $key => $items) {
+                if ($items === null) {
+                    continue; // gagal diambil: jangan tampilkan sebagai nol
+                }
+                $json = collect($items);
                 $dataPendidikan[] = $this->mappingDataPendidikan($json, $key);
             }
         } catch (\Exception $e) {
@@ -98,7 +96,6 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
 
     private function dataGabunganSemuaDesa($year)
     {
-        $client = new Client(OutboundHttp::guzzleOptions(['base_uri' => $this->baseUrl, 'headers' => $this->header]));
         $requests = [];
         $dataPendidikan = [];
         $filters = [
@@ -109,14 +106,16 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
         $desaAll = (new DesaService)->listDesa();
         foreach ($desaAll as $desa) {
             $filters['filter[desa]'] = $desa->kode_desa;
-            $requests[$desa->nama] = $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filters]);
+            $requests[$desa->nama] = ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters];
         }
         try {
-            $promises = Utils::unwrap($requests);
-            $responses = Utils::settle($promises)->wait();
-            
-            foreach ($responses as $key => $response) {
-                $json = collect(json_decode($response['value']->getBody()->getContents(), true)['data']);            
+            $hasil = $this->fetchStatistikBatch($requests);
+
+            foreach ($hasil as $key => $items) {
+                if ($items === null) {
+                    continue; // gagal diambil: jangan tampilkan sebagai nol
+                }
+                $json = collect($items);
                 $dataPendidikan[] = $this->mappingDataPendidikan($json, $key);
             }
         } catch (\Exception $e) {
@@ -136,7 +135,7 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
         ];
         
         try {
-            $json = $this->apiRequest('/api/v1/statistik-web/penduduk', $filters);
+            $json = $this->apiCached('/api/v1/statistik-web/penduduk', $filters);
             $dataPendidikan[] = $this->mappingDataPendidikan($json, $year);
         } catch (\Exception $e) {
             \Log::error('Failed get data in '.__FILE__.' function '.__METHOD__. $e->getMessage());
@@ -146,7 +145,6 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
 
     private function dataGabunganSemuaTahun($did)
     {
-        $client = new Client(OutboundHttp::guzzleOptions(['base_uri' => $this->baseUrl, 'headers' => $this->header]));
         $requests = [];
         $dataPendidikan = [];
         $filters = [
@@ -156,14 +154,16 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
         ];
         foreach (years_list() as $year) {
             $filters['filter[tahun]'] = $year;
-            $requests[$year] = $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filters]);
+            $requests[$year] = ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters];
         }
         try {
-            $promises = Utils::unwrap($requests);
-            $responses = Utils::settle($promises)->wait();
-            
-            foreach ($responses as $key => $response) {
-                $json = collect(json_decode($response['value']->getBody()->getContents(), true)['data']);            
+            $hasil = $this->fetchStatistikBatch($requests);
+
+            foreach ($hasil as $key => $items) {
+                if ($items === null) {
+                    continue; // gagal diambil: jangan tampilkan sebagai nol
+                }
+                $json = collect($items);
                 $dataPendidikan[] = $this->mappingDataPendidikan($json, $key);
             }
         } catch (\Exception $e) {

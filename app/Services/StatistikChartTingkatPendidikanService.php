@@ -44,10 +44,59 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
                 'grafik' => $this->dataGabungan($did, $year),
                 'tabel' => [],
             ];
-            
+
             return $data;
         }
         return $this->localChart($did, $year);
+    }
+
+    /**
+     * Mengelompokkan respons group_by=desa menjadi satu baris per desa.
+     * Respons kosong dianggap gagal diambil, sehingga tidak ditampilkan sebagai nol.
+     */
+    public function kelompokPerDesa(array $items, iterable $desaAll): array
+    {
+        if ($items === []) {
+            return [];
+        }
+
+        $perDesa = $this->kelompokPerAtribut($items, 'kode_desa');
+
+        $dataPendidikan = [];
+        foreach ($desaAll as $desa) {
+            if (! $perDesa->has($desa->kode_desa)) {
+                continue;
+            }
+            $dataPendidikan[] = $this->mappingDataPendidikan($perDesa->get($desa->kode_desa), $desa->nama);
+        }
+
+        return $dataPendidikan;
+    }
+
+    /**
+     * Mengubah respons group_by=tahun menjadi satu baris per tahun, dalam urutan $years.
+     * Respons kosong dianggap gagal diambil dan tidak ditampilkan sebagai nol.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  array<int, int|string>  $years
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function kelompokPerTahun(array $items, array $years): array
+    {
+        if ($items === []) {
+            return [];
+        }
+
+        $perTahun = $this->kelompokPerAtribut($items, 'tahun');
+
+        $dataPendidikan = [];
+        foreach ($years as $tahun) {
+            $tahun = (int) $tahun;
+            $dataPendidikan[] = $this->mappingDataPendidikan($perTahun->get($tahun, collect()), $tahun);
+        }
+
+        return $dataPendidikan;
     }
 
     private function dataGabungan($did, $year)
@@ -66,109 +115,100 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
         return $dataPendidikan;
     }
 
-    private function dataGabunganSemua()
+    private function dataGabunganSemua(): array
     {
-        $requests = [];
         $dataPendidikan = [];
-        $filters = [
-            'filter[id]' => 'pendidikan-dalam-kk',            
-            'filter[kode_kecamatan]' => config('profil.kecamatan_id'),
-        ];
-        foreach (years_list() as $year) {
-            $filters['filter[tahun]'] = $year;
-            $requests[$year] = ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters];
-        }
-        try {
-            $hasil = $this->fetchStatistikBatch($requests);
 
-            foreach ($hasil as $key => $items) {
-                if ($items === null) {
-                    continue; // gagal diambil: jangan tampilkan sebagai nol
-                }
-                $json = collect($items);
-                $dataPendidikan[] = $this->mappingDataPendidikan($json, $key);
-            }
+        try {
+            $items = $this->apiCached('/api/v1/statistik-web/penduduk', [
+                'filter[id]' => 'pendidikan-dalam-kk',
+                'filter[tahun]' => implode(',', years_list()),
+                'filter[kode_kecamatan]' => config('profil.kecamatan_id'),
+                'filter[group_by]' => 'tahun',
+            ]);
+            $dataPendidikan = $this->kelompokPerTahun($items, years_list());
         } catch (\Exception $e) {
             \Log::error('Failed get data in '.__FILE__.' function '.__METHOD__. $e->getMessage());
-        }                
+        }
+
         return $dataPendidikan;
     }
 
     private function dataGabunganSemuaDesa($year)
     {
-        $requests = [];
         $dataPendidikan = [];
-        $filters = [
-            'filter[id]' => 'pendidikan-dalam-kk',            
-            'filter[tahun]' => $year,
-            'filter[kode_kecamatan]' => config('profil.kecamatan_id'),
-        ];
         $desaAll = (new DesaService)->listDesa();
-        foreach ($desaAll as $desa) {
-            $filters['filter[desa]'] = $desa->kode_desa;
-            $requests[$desa->nama] = ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters];
-        }
-        try {
-            $hasil = $this->fetchStatistikBatch($requests);
 
-            foreach ($hasil as $key => $items) {
-                if ($items === null) {
-                    continue; // gagal diambil: jangan tampilkan sebagai nol
-                }
-                $json = collect($items);
-                $dataPendidikan[] = $this->mappingDataPendidikan($json, $key);
-            }
+        try {
+            // Satu request untuk semua desa dalam kecamatan; pengelompokan per desa dilakukan di sini.
+            $items = $this->apiCached('/api/v1/statistik-web/penduduk', $this->paramsPendidikanPerDesa($year));
+            $dataPendidikan = $this->kelompokPerDesa($items, $desaAll);
         } catch (\Exception $e) {
             \Log::error('Failed get data in '.__FILE__.' function '.__METHOD__. $e->getMessage());
-        }                
+        }
         return $dataPendidikan;
     }
 
+    /**
+     * Parameter request per desa untuk satu tahun. Dipakai juga untuk membaca cache tampilan "Semua desa".
+     *
+     * @return array<string, mixed>
+     */
+    private function paramsPendidikanPerDesa($year): array
+    {
+        return [
+            'filter[id]' => 'pendidikan-dalam-kk',
+            'filter[tahun]' => $year,
+            'filter[kode_kecamatan]' => config('profil.kecamatan_id'),
+            'filter[group_by]' => 'desa',
+        ];
+    }
+
     private function dataGabunganSpesifik($did, $year)
-    {        
+    {
         $dataPendidikan = [];
         $filters = [
-            'filter[id]' => 'pendidikan-dalam-kk',            
+            'filter[id]' => 'pendidikan-dalam-kk',
             'filter[tahun]' => $year,
             'filter[desa]' => $did,
             'filter[kode_kecamatan]' => config('profil.kecamatan_id'),
         ];
-        
+
         try {
+            // Bila tampilan "Semua desa" untuk tahun ini sudah ada di cache, ambil baris desa dari sana.
+            $perDesa = $this->kelompokPerAtribut(
+                $this->ambilCacheStatistik('/api/v1/statistik-web/penduduk', $this->paramsPendidikanPerDesa($year)) ?? [],
+                'kode_desa'
+            );
+            if ($perDesa->has($did)) {
+                return [$this->mappingDataPendidikan($perDesa->get($did), $year)];
+            }
+
             $json = $this->apiCached('/api/v1/statistik-web/penduduk', $filters);
             $dataPendidikan[] = $this->mappingDataPendidikan($json, $year);
         } catch (\Exception $e) {
             \Log::error('Failed get data in '.__FILE__.' function '.__METHOD__. $e->getMessage());
-        }                
+        }
         return $dataPendidikan;
     }
 
-    private function dataGabunganSemuaTahun($did)
+    private function dataGabunganSemuaTahun($did): array
     {
-        $requests = [];
         $dataPendidikan = [];
-        $filters = [
-            'filter[id]' => 'pendidikan-dalam-kk',     
-            'filter[desa]' => $did,       
-            'filter[kode_kecamatan]' => config('profil.kecamatan_id'),
-        ];
-        foreach (years_list() as $year) {
-            $filters['filter[tahun]'] = $year;
-            $requests[$year] = ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters];
-        }
-        try {
-            $hasil = $this->fetchStatistikBatch($requests);
 
-            foreach ($hasil as $key => $items) {
-                if ($items === null) {
-                    continue; // gagal diambil: jangan tampilkan sebagai nol
-                }
-                $json = collect($items);
-                $dataPendidikan[] = $this->mappingDataPendidikan($json, $key);
-            }
+        try {
+            $items = $this->apiCached('/api/v1/statistik-web/penduduk', [
+                'filter[id]' => 'pendidikan-dalam-kk',
+                'filter[tahun]' => implode(',', years_list()),
+                'filter[desa]' => $did,
+                'filter[kode_kecamatan]' => config('profil.kecamatan_id'),
+                'filter[group_by]' => 'tahun',
+            ]);
+            $dataPendidikan = $this->kelompokPerTahun($items, years_list());
         } catch (\Exception $e) {
             \Log::error('Failed get data in '.__FILE__.' function '.__METHOD__. $e->getMessage());
-        }                
+        }
+
         return $dataPendidikan;
     }
 
@@ -178,7 +218,7 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
         })->mapWithKeys(function ($item) {
             return [$item['attributes']['nama'] => $item['attributes']['jumlah']];
         })->toArray();
-        
+
         return [
             'year' => $year,
             'tidak_tamat_sekolah' => ($dataFilter['TIDAK / BELUM SEKOLAH'] ?? 0) + ($dataFilter['BELUM TAMAT SD/SEDERAJAT'] ?? 0),
@@ -188,6 +228,7 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
             'tamat_diploma_sederajat' => ($dataFilter['DIPLOMA I / II'] ?? 0) + ($dataFilter['AKADEMI/ DIPLOMA III/S. MUDA'] ?? 0),
         ];
     }
+
     private function localChart($did, $year)
     {
         // Grafik Data TIngkat Pendidikan
@@ -251,7 +292,7 @@ class StatistikChartTingkatPendidikanService extends BaseApiService
                     ->where('desa_id', '=', $did)
                     ->get()->first();
 
-                //return $queryPendidikan;
+                // return $queryPendidikan;
                 $dataTabel[] = [
                     'year' => 'Semester '.$key,
                     'tidak_tamat_sekolah' => intval($queryPendidikan->tidak_tamat_sekolah),

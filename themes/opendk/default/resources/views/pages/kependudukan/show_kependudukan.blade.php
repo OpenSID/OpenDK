@@ -302,9 +302,10 @@
                 url: '{!! $urlApi !!}/statistik-penduduk?desa=' + desa + '&tahun=' + tahun,
                 method: 'GET',
                 success: function (response, status, xhr) {
-                    tampilkanPeringatanStatistik(xhr, false);
                     if (response.data && response.data.length > 0) {
                         statistikPendudukData = response.data[0].attributes;
+                        // Dashboard gagal total: panel dikosongkan dan pengguna diberi keterangan.
+                        tampilkanPeringatanStatistik(xhr, !!(statistikPendudukData.dashboard && statistikPendudukData.dashboard.gagal));
 
                         // Update dashboard data with current year data (for now using latest)
                         updateDashboard(statistikPendudukData.dashboard);
@@ -342,6 +343,15 @@
         }
 
         function updateDashboard(dashboard) {
+            if (dashboard.gagal) {
+                ['#total_penduduk', '#total_lakilaki', '#total_perempuan', '#total_disabilitas', '#data_ktp', '#ktp_terpenuhi', '#data_akta', '#akta_terpenuhi', '#data_nikah', '#nikah_terpenuhi'].forEach(function (sel) {
+                    $(sel).html('-');
+                });
+                ['#ktp_persen', '#akta_persen', '#nikah_persen'].forEach(function (sel) {
+                    $(sel).css('width', '0%');
+                });
+                return;
+            }
             $('#total_penduduk').html(dashboard.total_penduduk || 0);
             $('#total_lakilaki').html(dashboard.total_lakilaki || 0);
             $('#total_perempuan').html(dashboard.total_perempuan || 0);

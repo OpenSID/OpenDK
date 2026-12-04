@@ -33,10 +33,4 @@ return [
 
     'api_gabungan_cache_ttl_historis' => (int) env('API_GABUNGAN_CACHE_TTL_HISTORIS', 86400),
 
-    // Jumlah request statistik yang berjalan bersamaan (batas kuota API bersama).
-    'api_gabungan_konkurensi' => (int) env('API_GABUNGAN_KONKURENSI', 5),
-
-    // Berapa lama (ms) menunggu permintaan lain yang sedang mengambil data yang sama.
-    'api_gabungan_tunggu_ms' => (int) env('API_GABUNGAN_TUNGGU_MS', 5000),
-
 ];

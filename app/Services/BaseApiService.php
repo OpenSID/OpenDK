@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\SettingAplikasi;
 use App\Support\OutboundHttp;
 use App\Support\StatistikFailureTracker;
-use App\Models\SettingAplikasi;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Promise\Utils;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -142,50 +142,34 @@ class BaseApiService
     }
 
     /**
-     * Mengambil beberapa endpoint statistik sekaligus dengan cache, batas konkurensi,
-     * retry 429 sekali, dan single-flight per kunci.
+     * Membaca hasil yang sudah ada di cache tanpa memanggil API. Null bila tidak ada atau kosong.
      *
-     * @param  array<int|string, array{endpoint: string, query: array}>  $requests
-     * @return array<int|string, array|null> data per kunci; null bila gagal dan belum pernah berhasil
+     * @param  array<string, mixed>  $params
+     *
+     * @return array<int, array<string, mixed>>|null
      */
-    protected function fetchStatistikBatch(array $requests): array
+    protected function ambilCacheStatistik(string $endpoint, array $params): ?array
     {
-        $hasil = [];
-        $ambil = [];
-        $tunggu = [];
+        $hasil = Cache::get($this->statistikCacheKey($endpoint, $params));
 
-        foreach ($requests as $k => $r) {
-            $key = $this->statistikCacheKey($r['endpoint'], $r['query']);
-            if (($hit = Cache::get($key)) !== null) {
-                $hasil[$k] = $hit;
-            } elseif (Cache::add($key.':inflight', 1, 20)) {
-                $ambil[$k] = $r;
-            } else {
-                $tunggu[$k] = $r; // sudah diambil permintaan lain
-            }
-        }
+        return is_array($hasil) && $hasil !== [] ? $hasil : null;
+    }
 
-        try {
-            foreach ($this->statistikFetchMany($ambil) as $k => $data) {
-                $key = $this->statistikCacheKey($ambil[$k]['endpoint'], $ambil[$k]['query']);
-                $hasil[$k] = $this->simpanHasilStatistik($key, $data, $this->statistikCacheTtl($ambil[$k]['query']));
-            }
-        } finally {
-            foreach ($ambil as $r) {
-                Cache::forget($this->statistikCacheKey($r['endpoint'], $r['query']).':inflight');
-            }
-        }
+    /**
+     * Mengelompokkan item respons statistik berdasarkan attributes.$atribut.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     *
+     * @return Collection<int|string, Collection<int, array<string, mixed>>>
+     */
+    protected function kelompokPerAtribut(array $items, string $atribut): Collection
+    {
+        return collect($items)->groupBy(fn (array $item) => $item['attributes'][$atribut] ?? null);
+    }
 
-        foreach ($this->tungguKunciStatistik($tunggu) as $k => $data) {
-            $hasil[$k] = $data;
-        }
-
-        $urut = [];
-        foreach (array_keys($requests) as $k) {
-            $urut[$k] = $hasil[$k] ?? null;
-        }
-
-        return $urut;
+    protected function useDatabaseGabungan()
+    {
+        return ($this->settings['sinkronisasi_database_gabungan'] ?? null) === '1';
     }
 
     /**
@@ -200,7 +184,15 @@ class BaseApiService
         }
 
         if ($data === []) {
-            // Jawaban sah "tidak ada data": simpan singkat dan jangan timpa cadangan yang berisi data.
+            // Cadangan berisi data: respons kosong dianggap gangguan sementara, bukan data yang hilang.
+            $cadangan = Cache::get($key.':stale');
+            if (is_array($cadangan) && $cadangan !== []) {
+                StatistikFailureTracker::catatGagal();
+
+                return $cadangan;
+            }
+
+            // Jawaban sah "tidak ada data": simpan singkat.
             $this->putStatistikCache($key, [], min($ttl, 300), false);
 
             return [];
@@ -209,104 +201,6 @@ class BaseApiService
         $this->putStatistikCache($key, $data, $ttl);
 
         return $data;
-    }
-
-    /**
-     * Menunggu kunci yang sedang diambil permintaan lain. Setelah batas waktu, pakai cadangan.
-     */
-    private function tungguKunciStatistik(array $tunggu): array
-    {
-        $batas = microtime(true) + ((int) config('http.api_gabungan_tunggu_ms', 5000)) / 1000;
-        $hasil = [];
-        $sisa = $tunggu;
-
-        while ($sisa) {
-            foreach ($sisa as $k => $r) {
-                $hit = Cache::get($this->statistikCacheKey($r['endpoint'], $r['query']));
-                if ($hit !== null) {
-                    $hasil[$k] = $hit;
-                    unset($sisa[$k]);
-                }
-            }
-            if (!$sisa || microtime(true) >= $batas) {
-                break;
-            }
-            usleep(200000);
-        }
-
-        foreach ($sisa as $k => $r) {
-            StatistikFailureTracker::catatGagal();
-            $hasil[$k] = Cache::get($this->statistikCacheKey($r['endpoint'], $r['query']).':stale');
-        }
-
-        return $hasil;
-    }
-
-    /**
-     * Mengambil banyak kunci dengan batas konkurensi. Kunci yang kena 429 dicoba sekali lagi
-     * setelah jeda (Retry-After bila ada, jika tidak jitter 300–800 ms).
-     *
-     * @return array<int|string, array|null>
-     */
-    private function statistikFetchMany(array $requests): array
-    {
-        if ($requests === []) {
-            return [];
-        }
-
-        $konkurensi = max(1, (int) config('http.api_gabungan_konkurensi', 5));
-        $hasil = [];
-        $ulang = [];
-        $jeda = null;
-
-        foreach (array_chunk($requests, $konkurensi, true) as $potongan) {
-            foreach ($this->statistikSettle($potongan) as $k => [$data, $status, $retryAfter]) {
-                if ($status === 429) {
-                    $ulang[$k] = $requests[$k];
-                    $jeda ??= $this->statistikDelayMs($retryAfter);
-                } else {
-                    $hasil[$k] = $data;
-                }
-            }
-        }
-
-        if ($ulang !== []) {
-            usleep($jeda * 1000);
-            foreach (array_chunk($ulang, $konkurensi, true) as $potongan) {
-                foreach ($this->statistikSettle($potongan) as $k => [$data]) {
-                    $hasil[$k] = $data; // 429 lagi: menyerah, pakai cadangan
-                }
-            }
-        }
-
-        return $hasil;
-    }
-
-    /**
-     * @return array<int|string, array{0: array|null, 1: int, 2: string}> data, status, Retry-After
-     */
-    private function statistikSettle(array $requests): array
-    {
-        $client = $this->statistikClient();
-        $promises = [];
-        foreach ($requests as $k => $r) {
-            $promises[$k] = $client->getAsync($r['endpoint'], ['query' => $r['query']]);
-        }
-        StatistikFailureTracker::catatRequest(count($promises));
-
-        $hasil = [];
-        foreach (Utils::settle($promises)->wait() as $k => $res) {
-            if (($res['state'] ?? null) !== 'fulfilled') {
-                $hasil[$k] = [null, 0, ''];
-                continue;
-            }
-            $respons = $res['value'];
-            $status = $respons->getStatusCode();
-            $data = $status === 200 ? $this->extractStatistikData(json_decode((string) $respons->getBody(), true)) : null;
-            $hasil[$k] = [$data, $status, $respons->getHeaderLine('Retry-After')];
-        }
-
-        return $hasil;
     }
 
     /**
@@ -369,8 +263,10 @@ class BaseApiService
 
     private function statistikCacheTtl(array $query): int
     {
-        $tahun = (int) ($query['filter[tahun]'] ?? 0);
-        if ($tahun > 0 && $tahun < (int) date('Y')) {
+        // filter[tahun] bisa berupa daftar ("2024,2025"); TTL historis hanya bila semua tahun sudah lampau.
+        $tahun = array_map('intval', array_filter(explode(',', (string) ($query['filter[tahun]'] ?? ''))));
+        $tahunTerbaru = $tahun === [] ? 0 : max($tahun);
+        if ($tahunTerbaru > 0 && $tahunTerbaru < (int) date('Y')) {
             return (int) config('http.api_gabungan_cache_ttl_historis', 86400);
         }
 
@@ -394,11 +290,6 @@ class BaseApiService
         if ($simpanCadangan) {
             Cache::put($key.':stale', $data, 7 * 86400);
         }
-    }
-
-    protected function useDatabaseGabungan()
-    {
-        return ($this->settings['sinkronisasi_database_gabungan'] ?? null) === '1';
     }
 
     private function resolveMethod(string $method): string

@@ -34,6 +34,11 @@ final class StatistikFailureTracker
         return self::$gagal > 0;
     }
 
+    public static function jumlahGagal(): int
+    {
+        return self::$gagal;
+    }
+
     public static function jumlahRequest(): int
     {
         return self::$request;

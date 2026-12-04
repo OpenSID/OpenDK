@@ -33,6 +33,7 @@ namespace App\Services;
 
 use App\Enums\LabelStatistik;
 use App\Models\Penduduk;
+use App\Support\StatistikFailureTracker;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -40,24 +41,46 @@ class StatistikPendudukService extends BaseApiService
 {
     public function minYear()
     {
-        // gunakan cache untuk mempercepat load data melalui api
-        return Cache::remember('yearList', 60 * 60 * 24, function () {
-            if ($this->useDatabaseGabungan()) {
-                try {
-                    $tahun = $this->apiRequest('/api/v1/statistik-web/penduduk/tahun');
-                    $tahunAwal = intval($tahun['tahun_awal'] ?? date('Y'));
-                    $tahunSekarang = intval(date('Y'));
-                    $batasTahun = 10;
-                    return $tahunAwal + $batasTahun > $tahunSekarang ? $tahunAwal : $tahunSekarang - $batasTahun;
-                } catch (\Exception $e) {
-                    $tahun = date('Y');
-                    \Log::error('Failed get data in '.__FILE__.' function minYear()'. $e->getMessage());
-                }
-                return $tahun;
-            }
+        if ($this->useDatabaseGabungan()) {
+            return $this->tahunAwalDatabaseGabungan();
+        }
+
+        // gunakan cache untuk mempercepat load data
+        return Cache::remember('yearList:lokal', 60 * 60 * 24, function () {
             $minYear = Penduduk::min('created_at');
-            return  $minYear ? date('Y', strtotime($minYear)) : date('Y');
+
+            return $minYear ? date('Y', strtotime($minYear)) : date('Y');
         });
+    }
+
+    /**
+     * Tahun awal dari API. Hanya hasil sukses yang disimpan (24 jam), agar kegagalan
+     * sementara tidak membuat daftar tahun salah selama sehari.
+     */
+    private function tahunAwalDatabaseGabungan(): int|string
+    {
+        if (($cache = Cache::get('yearList:gabungan')) !== null) {
+            return $cache;
+        }
+
+        try {
+            $respons = $this->apiRequest('/api/v1/statistik-web/penduduk/tahun');
+            if (! isset($respons['tahun_awal'])) {
+                return date('Y');
+            }
+
+            $tahunAwal = intval($respons['tahun_awal']);
+            $tahunSekarang = intval(date('Y'));
+            $batasTahun = 10;
+            $hasil = $tahunAwal + $batasTahun > $tahunSekarang ? $tahunAwal : $tahunSekarang - $batasTahun;
+            Cache::put('yearList:gabungan', $hasil, 60 * 60 * 24);
+
+            return $hasil;
+        } catch (\Exception $e) {
+            \Log::error('Failed get data in '.__FILE__.' function minYear()'. $e->getMessage());
+
+            return date('Y');
+        }
     }
 
     /**
@@ -66,7 +89,7 @@ class StatistikPendudukService extends BaseApiService
     public function desa(array $filters = [])
     {
         // Panggil API dan ambil data
-        $data = $this->apiRequest('/api/v1/wilayah/desa', $filters);
+        $data = $this->apiCached('/api/v1/wilayah/desa', $filters);
 
         return collect($data)->map(function ($item) {
             return (object)[
@@ -80,6 +103,18 @@ class StatistikPendudukService extends BaseApiService
             ];
         })?->first();
     }
+
+    /**
+     * Kategori yang dibutuhkan dashboard (dibaca sekali dalam satu request).
+     */
+    private const KATEGORI_DASHBOARD = [
+        'jenis-kelamin',
+        'penyandang-cacat',
+        'ktp',
+        'akta-kelahiran',
+        'status-perkawinan',
+        'akta-nikah',
+    ];
 
     public function dashboard($did, $year)
     {
@@ -96,37 +131,31 @@ class StatistikPendudukService extends BaseApiService
             "aktanikah_wajib" => 0,
             "aktanikah_terpenuhi" => 0,
             "aktanikah_persen_terpenuhi" => 0,
+            // true bila permintaan gagal total, sehingga panel dibiarkan kosong dan pengguna diberi keterangan.
+            "gagal" => false,
         ];
         if ($this->useDatabaseGabungan()) {
             try {
+                // Enam kategori dashboard dalam satu request; hasilnya dikelompokkan per kategori.
                 $filters = [
-                    'filter[id]' => 'jenis-kelamin',
+                    'filter[id]' => implode(',', self::KATEGORI_DASHBOARD),
                     'filter[tahun]' => $year,
                     'filter[kode_kecamatan]' => $this->kodeKecamatan,
+                    'filter[group_by]' => 'kategori',
                 ];
                 if ($did != 'Semua') {
                     $filters['filter[desa]'] = $did;
                 }
-                $filtersCacat = $filtersKtp = $filtersAkta = $filtersNikah = $filtersAktaNikah = $filters;
-                $filtersCacat['filter[id]'] = 'penyandang-cacat';
-                $filtersKtp['filter[id]'] = 'ktp';
-                $filtersAkta['filter[id]'] = 'akta-kelahiran';
-                $filtersAktaNikah['filter[id]'] = 'akta-nikah';
-                $filtersNikah['filter[id]'] = 'status-perkawinan';
-                $hasil = $this->fetchStatistikBatch([
-                    'penduduk' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filters],
-                    'cacat' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersCacat],
-                    'ktp' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersKtp],
-                    'akta_kelahiran' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersAkta],
-                    'nikah' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersNikah],
-                    'akta_nikah' => ['endpoint' => '/api/v1/statistik-web/penduduk', 'query' => $filtersAktaNikah],
-                ]);
-                $data = $hasil['penduduk'] ?? [];
-                $dataCacat = $hasil['cacat'] ?? [];
-                $dataKtp = $hasil['ktp'] ?? [];
-                $dataAkta = $hasil['akta_kelahiran'] ?? [];
-                $dataNikah = $hasil['nikah'] ?? [];
-                $dataAktaNikah = $hasil['akta_nikah'] ?? [];
+                $gagalSebelum = StatistikFailureTracker::jumlahGagal();
+                $items = $this->apiCached('/api/v1/statistik-web/penduduk', $filters);
+                $summary['gagal'] = $items === [] && StatistikFailureTracker::jumlahGagal() > $gagalSebelum;
+                $perKategori = $this->kelompokPerAtribut($items, 'kategori');
+                $data = $perKategori->get('jenis-kelamin', collect())->all();
+                $dataCacat = $perKategori->get('penyandang-cacat', collect())->all();
+                $dataKtp = $perKategori->get('ktp', collect())->all();
+                $dataAkta = $perKategori->get('akta-kelahiran', collect())->all();
+                $dataNikah = $perKategori->get('status-perkawinan', collect())->all();
+                $dataAktaNikah = $perKategori->get('akta-nikah', collect())->all();
                 if ($dataCacat) {
                     $totalDisabilitas  = collect($dataCacat)->filter(function ($q) {
                         return ! in_array($q['id'], [7, LabelStatistik::Jumlah, LabelStatistik::Total, LabelStatistik::BelumMengisi]);

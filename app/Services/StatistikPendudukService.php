@@ -201,6 +201,64 @@ class StatistikPendudukService extends BaseApiService
 
     }
 
+    /**
+     * Total, laki-laki, dan perempuan untuk setiap desa dalam satu tahun.
+     * Mode gabungan memakai satu request group_by=desa; mode lokal menghitung per desa dari database lokal.
+     * Kegagalan API menghasilkan daftar kosong (bukan nol) dan dicatat di StatistikFailureTracker.
+     *
+     * @return array<string, array{kode_desa: string, total: int, lk: int, pr: int}>
+     */
+    public function ringkasanPerDesa($tahun): array
+    {
+        if (! $this->useDatabaseGabungan()) {
+            return $this->localRingkasanPerDesa($tahun);
+        }
+
+        try {
+            $items = $this->apiCached('/api/v1/statistik-web/penduduk', [
+                'filter[id]' => 'jenis-kelamin',
+                'filter[tahun]' => $tahun,
+                'filter[kode_kecamatan]' => $this->kodeKecamatan,
+                'filter[group_by]' => 'desa',
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Failed get data in '.__FILE__.' function '.__METHOD__.' '.$e->getMessage());
+
+            return [];
+        }
+
+        $hasil = [];
+        foreach ($this->kelompokPerAtribut($items, 'kode_desa') as $kodeDesa => $baris) {
+            $baris = collect($baris);
+            $jumlah = fn (int $id): int => (int) ($baris->firstWhere('id', (string) $id)['attributes']['jumlah'] ?? 0);
+
+            $hasil[(string) $kodeDesa] = [
+                'kode_desa' => (string) $kodeDesa,
+                'total' => $jumlah(LabelStatistik::Total),
+                'lk' => $jumlah(LabelStatistik::LakiLaki),
+                'pr' => $jumlah(LabelStatistik::Perempuan),
+            ];
+        }
+
+        return $hasil;
+    }
+
+    private function localRingkasanPerDesa($tahun): array
+    {
+        $hasil = [];
+        foreach ((new DesaService)->listDesa() as $desa) {
+            $dashboard = $this->localDashboard($desa->kode_desa, $tahun);
+            $hasil[$desa->kode_desa] = [
+                'kode_desa' => $desa->kode_desa,
+                'total' => (int) $dashboard['total_penduduk'],
+                'lk' => (int) $dashboard['total_lakilaki'],
+                'pr' => (int) $dashboard['total_perempuan'],
+            ];
+        }
+
+        return $hasil;
+    }
+
     private function localDashboard($did, $year)
     {
         $data = [];

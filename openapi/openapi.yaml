@@ -19,6 +19,9 @@ tags:
   -
     name: 'OpenSID Integration'
     description: "Kontrak ZIP:\n- Berisi 1 file `*.xlsx` (data penduduk) dan file foto `*.jpg`/`*.png`.\n- Kolom XLSX: desa_id, id, nomor_nik, nama, nomor_kk, jenis_kelamin,\n  tempat_lahir, tanggal_lahir, agama, pendidikan_dlm_kk, pekerjaan,\n  kawin, hubungan_keluarga, kewarganegaraan, nama_ibu, nama_ayah,\n  gol_darah, akta_lahir, nik_ayah, nik_ibu, foto, alamat, dusun,\n  rw, rt, status_dasar, status_rekam."
+  -
+    name: 'Statistik Penduduk'
+    description: 'Data statistik penduduk dari API Database Gabungan. Ringkasan per desa dalam satu permintaan.'
 components:
   securitySchemes:
     default:
@@ -1007,3 +1010,83 @@ paths:
               required:
                 - desa_id
                 - nomor
+  /api/frontend/v1/statistik-penduduk/ringkasan-desa:
+    get:
+      summary: 'Ringkasan penduduk per desa untuk satu tahun: total, laki-laki, dan perempuan.'
+      operationId: ringkasanDesaStatistikPenduduk
+      description: 'Dipakai daftar desa di halaman depan tema. Satu permintaan menggantikan satu permintaan per desa ke endpoint statistik-penduduk. Bila API Database Gabungan gagal atau kena batas kuota, respons tetap 200 dengan data kosong dan header X-Statistik-Parsial: 1; respons seperti itu tidak disimpan ke cache.'
+      parameters:
+        -
+          name: tahun
+          in: query
+          description: 'Tahun data (4 digit). Bila kosong, memakai tahun berjalan.'
+          required: false
+          schema:
+            type: string
+            example: '2024'
+      responses:
+        200:
+          description: 'Daftar ringkasan per desa.'
+          headers:
+            X-Statistik-Parsial:
+              description: 'Bernilai 1 bila sebagian atau seluruh data gagal diambil dari API Database Gabungan.'
+              schema:
+                type: string
+                example: '1'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          example: statistik-penduduk-desa
+                        id:
+                          type: string
+                          description: 'Kode desa.'
+                          example: '3301012001'
+                        attributes:
+                          type: object
+                          properties:
+                            kode_desa:
+                              type: string
+                              example: '3301012001'
+                            total:
+                              type: integer
+                              description: 'Jumlah seluruh penduduk.'
+                              example: 22
+                            lk:
+                              type: integer
+                              description: 'Jumlah penduduk laki-laki.'
+                              example: 10
+                            pr:
+                              type: integer
+                              description: 'Jumlah penduduk perempuan.'
+                              example: 12
+                  meta:
+                    type: object
+                    properties:
+                      tahun:
+                        type: integer
+                        example: 2024
+                example:
+                  data:
+                    -
+                      type: statistik-penduduk-desa
+                      id: '3301012001'
+                      attributes:
+                        kode_desa: '3301012001'
+                        total: 22
+                        lk: 10
+                        pr: 12
+                  meta:
+                    tahun: 2024
+        422:
+          description: 'Parameter tahun tidak valid (harus 4 digit).'
+      tags:
+        - 'Statistik Penduduk'

@@ -31,6 +31,7 @@
 
 namespace App\Http\Controllers\Api\Frontend;
 
+use App\Services\StatistikPendudukService;
 use App\Support\StatistikFailureTracker;
 use App\Repositories\StatistikPendudukApiRepository;
 use App\Transformers\StatistikPendudukTransformer;
@@ -185,6 +186,55 @@ class StatistikPendudukController extends BaseController
         return $respons;
     }
     
+    /**
+     * Ringkasan penduduk per desa untuk satu tahun: total, laki-laki, dan perempuan.
+     *
+     * Dipakai daftar desa di halaman depan. Satu permintaan menggantikan satu permintaan per desa
+     * ke endpoint statistik-penduduk, sehingga tidak ikut menghitung dashboard dan grafik.
+     *
+     * @group Statistik Penduduk
+     *
+     * @queryParam tahun integer Tahun data. Bila kosong, memakai tahun berjalan. Contoh: 2024
+     *
+     * @response 200 {
+     *   "data": [
+     *     {"type": "statistik-penduduk-desa", "id": "3301012001", "attributes": {"kode_desa": "3301012001", "total": 22, "lk": 10, "pr": 12}}
+     *   ],
+     *   "meta": {"tahun": 2024}
+     * }
+     */
+    public function ringkasanDesa(Request $request, StatistikPendudukService $service): JsonResponse
+    {
+        $request->validate(['tahun' => ['nullable', 'digits:4']]);
+        $tahun = (int) $request->input('tahun', date('Y'));
+        $cacheKey = $this->getCacheKey('ringkasanDesa', ['tahun' => $tahun]);
+
+        if (($hit = Cache::get($cacheKey)) !== null) {
+            return response()->json($hit);
+        }
+
+        StatistikFailureTracker::reset();
+        $ringkasan = $service->ringkasanPerDesa($tahun);
+
+        $payload = [
+            'data' => collect($ringkasan)->map(fn (array $baris) => [
+                'type' => 'statistik-penduduk-desa',
+                'id' => $baris['kode_desa'],
+                'attributes' => $baris,
+            ])->values()->all(),
+            'meta' => ['tahun' => $tahun],
+        ];
+
+        if (StatistikFailureTracker::adaGagal()) {
+            // Data sebagian atau kosong karena gangguan: jangan simpan ke cache, beri tanda ke tampilan.
+            return response()->json($payload, 200, ['X-Statistik-Parsial' => '1']);
+        }
+
+        Cache::put($cacheKey, $payload, $this->getCacheDuration());
+
+        return response()->json($payload);
+    }
+
     /**
      * Daftar tahun yang tersedia untuk data statistik penduduk.
      *

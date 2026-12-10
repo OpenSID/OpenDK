@@ -164,8 +164,27 @@ class PotensiController extends Controller
     public function destroy(Potensi $potensi)
     {
         try {
-            if ($potensi->delete()) {
-                unlink(base_path('public/' . $potensi->file_gambar));
+            $fileGambar = $potensi->file_gambar;
+
+            $potensi->delete();
+
+            // Kegagalan menghapus berkas tidak boleh mengubah hasil hapus data
+            // yang sudah berhasil, apalagi mengalihkan admin ke halaman lain.
+            if ($fileGambar) {
+                $path = base_path('public/' . $fileGambar);
+
+                if (is_file($path)) {
+                    try {
+                        unlink($path);
+                    } catch (\Exception $e) {
+                        Log::warning('Potensi image deletion failed', [
+                            'error' => $e->getMessage(),
+                            'user_id' => auth()->id(),
+                            'potensi_id' => $potensi->id,
+                            'file_gambar' => $fileGambar,
+                        ]);
+                    }
+                }
             }
         } catch (\Exception $e) {
             Log::error('Potensi deletion failed', [
@@ -174,10 +193,10 @@ class PotensiController extends Controller
                 'potensi_id' => $potensi->id,
             ]);
 
-            return redirect()->route('informasi.form-dokumen.index')->with('error', 'Potensi gagal dihapus!');
+            return redirect()->route('informasi.potensi.index')->with('error', 'Potensi gagal dihapus!');
         }
 
-        return redirect()->route('informasi.potensi.index')->with('success', 'Potensi Berhasil dihapus!');
+        return redirect()->route('informasi.potensi.index')->with('success', 'Potensi berhasil dihapus!');
     }
 
     public function download(Potensi $potensi)

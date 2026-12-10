@@ -216,6 +216,31 @@ class SistemKomplainController extends FrontEndController
         return view('pages.komplain.show', compact('page_title', 'page_description', 'komplain'));
     }
 
+    public function kepuasan(Request $request, $slug)
+    {
+        $request->validate([
+            'nilai_kepuasan' => 'required|integer|between:1,5',
+        ], [
+            'nilai_kepuasan.required' => 'Penilaian kepuasan harus dipilih.',
+            'nilai_kepuasan.between' => 'Penilaian kepuasan harus bernilai 1 sampai 5.',
+        ]);
+
+        $komplain = Komplain::where('slug', '=', $slug)->firstOrFail();
+
+        // Penilaian kepuasan (issue #501) hanya untuk komplain yang sudah selesai.
+        if ($komplain->status !== 'SELESAI') {
+            return back()->with('error', 'Penilaian kepuasan hanya dapat diberikan untuk komplain yang sudah selesai.');
+        }
+
+        if ($komplain->nilai_kepuasan !== null) {
+            return back()->with('error', 'Komplain ini sudah diberi penilaian kepuasan. Terima kasih atas penilaian Anda.');
+        }
+
+        $komplain->update(['nilai_kepuasan' => (int) $request->input('nilai_kepuasan')]);
+
+        return back()->with('success', 'Terima kasih atas penilaian kepuasan Anda.');
+    }
+
     public function reply(Request $request, $id)
     {
         if (request()->ajax()) {

@@ -121,6 +121,10 @@
                                         <th>STATUS</th>
                                         <td>{{ ucfirst(strtolower($komplain->status)) }}</td>
                                     </tr>
+                                    <tr>
+                                        <th>NILAI KEPUASAN</th>
+                                        <td>{{ $komplain->nilai_kepuasan ? $komplain->nilai_kepuasan . ' dari 5' : '-' }}</td>
+                                    </tr>
                                 </table>
 
                                 <div class="pull-right">

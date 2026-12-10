@@ -292,6 +292,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::post('tracking', ['as' => 'sistem-komplain.tracking', 'uses' => 'SistemKomplainController@tracking']);
                 Route::post('reply/{id}', ['as' => 'sistem-komplain.reply', 'uses' => 'SistemKomplainController@reply']);
                 Route::get('jawabans', ['as' => 'sistem-komplain.jawabans', 'uses' => 'SistemKomplainController@getJawabans']);
+                Route::post('kepuasan/{slug}', ['as' => 'sistem-komplain.kepuasan', 'uses' => 'SistemKomplainController@kepuasan']);
             });
         });
     });

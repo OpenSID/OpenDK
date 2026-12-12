@@ -99,6 +99,35 @@
                             </tr>
                         </table>
 
+                        @if ($komplain->status == 'SELESAI')
+                            <div class="kepuasan">
+                                @include('partials.flash_message')
+                                <h5 class="bg-primary" style="padding: 2px;">PENILAIAN KEPUASAN:</h5>
+                                @if ($komplain->nilai_kepuasan)
+                                    <p>Terima kasih, Anda memberi penilaian <strong>{{ $komplain->nilai_kepuasan }} dari 5</strong>.</p>
+                                @else
+                                    <form method="POST" action="{{ route('sistem-komplain.kepuasan', $komplain->slug) }}">
+                                        @csrf
+                                        <div class="form-group">
+                                            <label for="nilai_kepuasan">Seberapa puas Anda dengan penyelesaian keluhan ini?</label>
+                                            <select name="nilai_kepuasan" id="nilai_kepuasan" class="form-control" required>
+                                                <option value="">-- Pilih Penilaian --</option>
+                                                <option value="5">5 - Sangat Puas</option>
+                                                <option value="4">4 - Puas</option>
+                                                <option value="3">3 - Cukup Puas</option>
+                                                <option value="2">2 - Kurang Puas</option>
+                                                <option value="1">1 - Sangat Tidak Puas</option>
+                                            </select>
+                                            @error('nilai_kepuasan')
+                                                <span class="help-block"><strong>{{ $message }}</strong></span>
+                                            @enderror
+                                        </div>
+                                        <button type="submit" class="btn btn-sm btn-primary"><i class="fa fa-star"></i> Kirim Penilaian</button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endif
+
                         <div class="pull-right">
                             <div class="control-group">
                                 @php $user = auth()->user(); @endphp

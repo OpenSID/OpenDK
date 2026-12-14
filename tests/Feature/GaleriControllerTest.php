@@ -47,6 +47,19 @@ test('display the galeri create page without broken image placeholder', function
     $response->assertSee('id="preview-container"', false);
 });
 
+test('galeri form renders each media field and block exactly once', function () {
+    $album = Album::factory()->create();
+    Session::put('album_id', $album->id);
+
+    $html = $this->get(route('publikasi.galeri.create'))->assertStatus(200)->getContent();
+
+    // Field Tipe Media harus tunggal, jika tidak nilai yang dikirim bisa tertimpa
+    expect(substr_count($html, 'name="media_type"'))->toBe(1);
+    expect(substr_count($html, 'id="view-media-type"'))->toBe(1);
+    expect(substr_count($html, 'id="media-link-preview"'))->toBe(1);
+    expect(substr_count($html, 'id="image"'))->toBe(1);
+});
+
 test('display the galeri edit page and render valid thumbnail path', function () {
     Storage::fake('public');
     $album = Album::factory()->create();

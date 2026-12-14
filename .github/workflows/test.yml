@@ -33,7 +33,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '22'
 
     - uses: actions/checkout@v4
     - name: Copy .env
@@ -46,7 +46,7 @@ jobs:
       run: npm install
 
     - name: Install Playwright Browsers
-      run: npm install playwright && npx playwright install
+      run: npx playwright install
 
     - name: Generate key
       run: php artisan key:generate && php artisan jwt:secret

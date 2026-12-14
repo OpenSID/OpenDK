@@ -54,7 +54,7 @@ class StatistikChartBantuanPendudukService extends BaseApiService
                 if($year != 'Semua') {
                     $filters['filter[tahun]'] = $year;
                 }
-                $response = $this->apiRequest('/api/v1/statistik-web/bantuan', $filters);   
+                $response = $this->apiCached('/api/v1/statistik-web/bantuan', $filters);   
                           
                 $data = collect($response)
                 ->filter(function ($item) {

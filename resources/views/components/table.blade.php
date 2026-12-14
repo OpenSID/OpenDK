@@ -1,4 +1,4 @@
-@props(['items' => null])
+@props(['items' => null, 'responsive' => true])
 
 <div class="row" style="margin-bottom: 10px;">
     <div class="col-md-12">
@@ -19,7 +19,8 @@
     </div>
 </div>
 
-<div class="table-responsive">
+{{-- Matikan "responsive" bila tabel memuat dropdown aksi, karena overflow pada wrapper akan memotong menu --}}
+<div class="{{ $responsive ? 'table-responsive' : '' }}">
     <table {{ $attributes }} {{ $attributes->merge(['class' => 'table table-striped table-bordered']) }}>
         {{ $slot }}
     </table>

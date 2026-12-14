@@ -164,9 +164,7 @@ class PotensiController extends Controller
     public function destroy(Potensi $potensi)
     {
         try {
-            if ($potensi->delete()) {
-                unlink(base_path('public/' . $potensi->file_gambar));
-            }
+            $potensi->delete();
         } catch (\Exception $e) {
             Log::error('Potensi deletion failed', [
                 'error' => $e->getMessage(),
@@ -174,7 +172,7 @@ class PotensiController extends Controller
                 'potensi_id' => $potensi->id,
             ]);
 
-            return redirect()->route('informasi.form-dokumen.index')->with('error', 'Potensi gagal dihapus!');
+            return redirect()->route('informasi.potensi.index')->with('error', 'Potensi gagal dihapus!');
         }
 
         return redirect()->route('informasi.potensi.index')->with('success', 'Potensi Berhasil dihapus!');

@@ -301,7 +301,7 @@
             $.ajax({
                 url: '{!! $urlApi !!}/statistik-penduduk?desa=' + desa + '&tahun=' + tahun,
                 method: 'GET',
-                success: function (response, status, xhr) {
+                success: function(response, status, xhr) {
                     if (response.data && response.data.length > 0) {
                         statistikPendudukData = response.data[0].attributes;
                         // Dashboard gagal total: panel dikosongkan dan pengguna diberi keterangan.
@@ -344,10 +344,10 @@
 
         function updateDashboard(dashboard) {
             if (dashboard.gagal) {
-                ['#total_penduduk', '#total_lakilaki', '#total_perempuan', '#total_disabilitas', '#data_ktp', '#ktp_terpenuhi', '#data_akta', '#akta_terpenuhi', '#data_nikah', '#nikah_terpenuhi'].forEach(function (sel) {
+                ['#total_penduduk', '#total_lakilaki', '#total_perempuan', '#total_disabilitas', '#data_ktp', '#ktp_terpenuhi', '#data_akta', '#akta_terpenuhi', '#data_nikah', '#nikah_terpenuhi'].forEach(function(sel) {
                     $(sel).html('-');
                 });
-                ['#ktp_persen', '#akta_persen', '#nikah_persen'].forEach(function (sel) {
+                ['#ktp_persen', '#akta_persen', '#nikah_persen'].forEach(function(sel) {
                     $(sel).css('width', '0%');
                 });
                 return;

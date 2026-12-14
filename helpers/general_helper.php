@@ -30,7 +30,6 @@
  */
 
 use App\Http\Controllers\Helpers\Parsedown;
-use App\Models\DataDesa;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\Themes;
@@ -40,9 +39,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use voku\helper\AntiXSS;
-use willvincent\Feeds\Facades\FeedsFacade;
 
-/**
+/*
  * Parsing url image dari rss feed description
  *
  * @param  string  $content
@@ -60,9 +58,10 @@ if (! function_exists('get_tag_image')) {
 }
 
 /**
- * { function_description }
+ * { function_description }.
  *
  * @param      <type>  $parent_id  The parent identifier
+ *
  * @return <type>  ( description_of_the_return_value )
  */
 function define_child($parent_id)
@@ -73,10 +72,11 @@ function define_child($parent_id)
 }
 
 /**
- * { function_description }
+ * { function_description }.
  *
  * @param      <type>  $id          The identifier
  * @param      <type>  $permission  The permission
+ *
  * @return <type>  ( description_of_the_return_value )
  */
 function permission_val($id, $permission)
@@ -98,9 +98,10 @@ function permission_name($name)
 }
 
 /**
- * Generate Password
+ * Generate Password.
  *
  * @param  int  $length  Length Character
+ *
  * @return string voucher
  */
 function generate_password($length = 6)
@@ -122,7 +123,7 @@ function generate_password($length = 6)
 }
 
 /**
- * Respon Meta
+ * Respon Meta.
  *
  * @param      <type>  $message  The message
  */
@@ -311,7 +312,9 @@ function is_wajib_ktp($umur, $status_kawin)
 
 function isThumbnail($url = null, $img = '/img/no-image.png')
 {
-    return ! empty($url) && Storage::disk('public')->exists($url) ? Storage::disk('public')->url($url) : asset($img);
+    $url = trim($url ?? '');
+
+    return ! empty($url) && Storage::disk('public')->exists($url) ? asset('storage/' . ltrim($url, '/')) : asset($img);
 }
 
 function is_img($url = null, $img = '/img/no-image.png')
@@ -389,7 +392,7 @@ function terbilang($angka)
 
 if (! function_exists('sudahInstal')) {
     /**
-     * Cek apakah sudah install OpenDK atau belum
+     * Cek apakah sudah install OpenDK atau belum.
      *
      * @return bool True jika sudah install, False jika belum install
      */
@@ -405,7 +408,7 @@ if (! function_exists('sudahInstal')) {
 
 if (! function_exists('isActive')) {
     /**
-     * Helper function untuk installer views - cek apakah route aktif
+     * Helper function untuk installer views - cek apakah route aktif.
      *
      * @param  string  $routeName
      */
@@ -429,7 +432,7 @@ if (! function_exists('isActive')) {
     }
 }
 
-/**
+/*
  * Cek akses website.
  *
  * @param  string  $url
@@ -488,7 +491,7 @@ if (! function_exists('parsedown')) {
 
 if (! function_exists('theme_new')) {
     /**
-     * Ambil model tema
+     * Ambil model tema.
      *
      * @return Theme
      */
@@ -545,34 +548,7 @@ if (! function_exists('theme_active')) {
 if (! function_exists('getFeeds')) {
     function getFeeds()
     {
-        return cache()->remember('feeds_desa', 60 * 60, function () {
-            $all_desa = DataDesa::websiteUrl()->get()
-                ->map(function ($desa) {
-                    return $desa->website_url_feed;
-                })->all();
-
-            $feeds = [];
-            foreach ($all_desa as $desa) {
-                $getFeeds = FeedsFacade::make($desa['website'], 5, true);
-                foreach ($getFeeds->get_items() as $item) {
-                    $feeds[] = [
-                        'desa_id' => $desa['desa_id'],
-                        'nama_desa' => $desa['nama'],
-                        'feed_link' => $item->get_feed()->get_permalink(),
-                        'feed_title' => $item->get_feed()->get_title(),
-                        'link' => $item->get_link(),
-                        'date' => \Carbon\Carbon::parse($item->get_date('U')),
-                        'author' => $item->get_author()->get_name() ?? 'Administrator',
-                        'title' => $item->get_title(),
-                        'image' => get_tag_image($item->get_description()),
-                        'description' => strip_tags(substr(str_replace(['&amp;', 'nbsp;', '[...]'], '', $item->get_description()), 0, 250).'[...]'),
-                        'content' => $item->get_content(),
-                    ];
-                }
-            }
-
-            return $feeds ?? null;
-        });
+        return app(\App\Services\DesaService::class)->getFeeds();
     }
 }
 
@@ -752,4 +728,33 @@ function kembalikanSlug($str): ?string
 {
     // Ganti '-' dengan spasi dan hilangkan titik '.'
     return str_replace(['-', '.'], [' ', ''], $str);
+}
+
+if (! function_exists('list_desa')) {
+    function list_desa(bool $all = false)
+    {
+        return (new \App\Services\DesaService)->listDesa($all)->pluck('nama', 'desa_id');
+    }
+}
+
+if (! function_exists('nama_desa')) {
+    function nama_desa(string $desaId): ?string
+    {
+        return list_desa()[$desaId] ?? null;
+    }
+}
+
+if (! function_exists('is_pdf')) {
+    function is_pdf($path = null, $mime = null): bool
+    {
+        if ($mime && str_contains(strtolower($mime), 'pdf')) {
+            return true;
+        }
+
+        if ($path && str_ends_with(strtolower($path), '.pdf')) {
+            return true;
+        }
+
+        return false;
+    }
 }

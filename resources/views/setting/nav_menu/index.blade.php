@@ -1,5 +1,7 @@
 @extends('layouts.dashboard_template')
 
+@include('partials.asset_sweetalert')
+
 @push('css')
     <style>
         .margin-50 {

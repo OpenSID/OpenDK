@@ -37,6 +37,8 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 26. [#1834](https://github.com/OpenSID/OpenDK/issues/1834) fix(potensi): hapus data tidak lagi dilaporkan gagal karena berkas gambar.
 27. [#1836](https://github.com/OpenSID/OpenDK/issues/1836) Fix: Hapus Prosedur menampilkan pesan "Prosedur berhasil disimpan!".
 28. [#1838](https://github.com/OpenSID/OpenDK/issues/1838) fix(galeri): hapus isian Tipe Media ganda pada form galeri.
+29. [#1839](https://github.com/OpenSID/OpenDK/issues/1839) fix(menu): perbaiki typo teks konfirmasi aktifkan/nonaktifkan menu.
+
 
 #### TEKNIS
 

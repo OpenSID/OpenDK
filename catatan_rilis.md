@@ -52,3 +52,4 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 1. [#1781](https://github.com/OpenSID/OpenDK/issues/1781) Reflected XSS di halaman kategori potensi.
 2. [#1782](https://github.com/OpenSID/OpenDK/issues/1782)Update user tanpa cek kepemilikan dan role mentah dapat memberi super-admin.
 3. [#1783](https://github.com/OpenSID/OpenDK/issues/1783) Pembatasan edit email user hanya di sisi klien.
+4. [#1846](https://github.com/OpenSID/OpenDK/issues/1846) Halaman statistik kecamatan mengirim ±180 request HTTP ke API Database Gabungan per tampilan (N+1, tanpa cache, rentan 429).

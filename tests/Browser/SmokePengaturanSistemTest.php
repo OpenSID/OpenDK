@@ -252,7 +252,9 @@ it('smoke test Info Sistem - storage:link menampilkan konfirmasi; Batal tidak me
     // OK: perintah berjalan dan muncul notifikasi hasil
     $this->page->press('#run-linkstorage');
     $this->page->assertVisible('#modal-confirm');
-    $this->page->press('#modal-confirm-yes');
+    // Klik lewat DOM: tombol ini men-submit form (navigasi penuh), dan press() Playwright
+    // menunggu klik itu selesai sampai timeout walaupun halaman sudah dimuat ulang.
+    $this->page->script("document.querySelector('#modal-confirm-yes').click()");
     $this->page->assertSee('Berhasil menjalankan php artisan storage:link');
 })->group('smoke', 'smoke-pengaturan', 'browser');
 

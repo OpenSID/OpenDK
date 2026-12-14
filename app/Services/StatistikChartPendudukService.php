@@ -31,52 +31,90 @@
 
 namespace App\Services;
 
-use App\Support\OutboundHttp;
 use App\Models\Penduduk;
 use Illuminate\Support\Facades\Log;
-use GuzzleHttp\Client;
-use GuzzleHttp\Promise\Utils;
 
 class StatistikChartPendudukService extends BaseApiService
 {
-    public function chart($did, $listYears)
-    {        
+    /**
+     * @param  mixed  $did  kode desa, atau 'Semua'. Tidak diberi tipe string karena berasal dari query string.
+     * @param  array<int, int|string>  $listYears
+     * @return array<int, array{year: int, value_lk: int, value_pr: int}>
+     */
+    public function chart($did, array $listYears): array
+    {
         if ($this->useDatabaseGabungan()) {
             $data = [];
-            try {                
-                $filters = [
-                    'filter[id]' => 'jenis-kelamin',                    
-                    'filter[kode_kecamatan]' => $this->kodeKecamatan,
-                ];
-                if($did != 'Semua') {
-                    $filters['filter[desa]'] = $did;
+            try {
+                // Satu request per 30 tahun (batas API), bukan satu request per tahun.
+                foreach ($this->daftarTahunPerPermintaan($listYears) as $potonganTahun) {
+                    $items = $this->apiCached('/api/v1/statistik-web/penduduk', array_filter([
+                        'filter[id]' => 'jenis-kelamin',
+                        'filter[kode_kecamatan]' => $this->kodeKecamatan,
+                        'filter[desa]' => $did !== 'Semua' ? $did : null,
+                        'filter[tahun]' => implode(',', $potonganTahun),
+                        'filter[group_by]' => 'tahun',
+                    ]));
+                    $data = array_merge($data, $this->ringkasPerTahun($items, $potonganTahun));
                 }
-                $client = new Client(OutboundHttp::guzzleOptions(['base_uri' => $this->baseUrl, 'headers' => $this->header]));
-                $requests = [];
-                foreach ($listYears as $year) {
-                    $filters['filter[tahun]'] = $year;
-                    $requests[$year] = $client->getAsync('/api/v1/statistik-web/penduduk', ['query' => $filters]);
-                }        
-                $promises = Utils::unwrap($requests);
-                
-                $responses = Utils::settle($promises)->wait();                
-                foreach ($responses as $key => $response) {
-                    $json = collect(json_decode($response['value']->getBody()->getContents(), true)['data'])->keyBy('id');                    
-                    $queryResultLaki = $json->get(1)['attributes']['jumlah'] ?? 0;
-                    $queryResultPerempuan = $json->get(2)['attributes']['jumlah'] ?? 0;                    
-                    $data[] = ['year' => $key, 'value_lk' => $queryResultLaki, 'value_pr' => $queryResultPerempuan];
-                }
-                
             } catch (\Exception $e) {
                 Log::error('Failed get data in '.__FILE__.' function chart()'. $e->getMessage());
             }
+
             return $data;
         }
+
         return $this->localChart($did, $listYears);
     }
 
+    /**
+     * Memecah daftar tahun menjadi potongan maksimal 30 tahun, sesuai batas filter[tahun] API.
+     *
+     * @param  array<int, int|string>  $listYears
+     *
+     * @return array<int, array<int, int>>
+     */
+    public function daftarTahunPerPermintaan(array $listYears): array
+    {
+        $tahun = array_values(array_unique(array_map('intval', $listYears)));
+        sort($tahun);
+
+        return array_chunk($tahun, 30);
+    }
+
+    /**
+     * Mengubah respons group_by=tahun menjadi satu baris per tahun, dalam urutan $listYears.
+     * Respons kosong dianggap gagal diambil dan tidak ditampilkan sebagai nol.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  array<int, int|string>  $listYears
+     *
+     * @return array<int, array{year: int, value_lk: int, value_pr: int}>
+     */
+    public function ringkasPerTahun(array $items, array $listYears): array
+    {
+        if ($items === []) {
+            return [];
+        }
+
+        $perTahun = $this->kelompokPerAtribut($items, 'tahun');
+
+        $data = [];
+        foreach ($listYears as $tahun) {
+            $tahun = (int) $tahun;
+            $json = $perTahun->get($tahun, collect())->keyBy('id');
+            $data[] = [
+                'year' => $tahun,
+                'value_lk' => (int) ($json->get(1)['attributes']['jumlah'] ?? 0),
+                'value_pr' => (int) ($json->get(2)['attributes']['jumlah'] ?? 0),
+            ];
+        }
+
+        return $data;
+    }
+
     private function localChart($did, $listYears){
-        // Data Grafik Pertumbuhan        
+        // Data Grafik Pertumbuhan
         $penduduk = new Penduduk();
         $data = [];
         foreach ($listYears as $yearls) {

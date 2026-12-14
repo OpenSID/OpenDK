@@ -196,7 +196,7 @@ class PotensiController extends Controller
             return redirect()->route('informasi.potensi.index')->with('error', 'Potensi gagal dihapus!');
         }
 
-        return redirect()->route('informasi.potensi.index')->with('success', 'Potensi berhasil dihapus!');
+        return redirect()->route('informasi.potensi.index')->with('success', 'Potensi Berhasil dihapus!');
     }
 
     public function download(Potensi $potensi)

@@ -79,7 +79,6 @@
                         var items = response.data || response;
 
                         var html = renderPotensi(items);
-                        $('#title-container').text(items[0].attributes.tipe.nama_kategori)
                         var $container = $('#potensi-container .post.clearfix');
 
                         $container.html(html);

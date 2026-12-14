@@ -54,6 +54,11 @@ class Komplain extends Model
         'lampiran3',
         'lampiran4',
         'anonim',
+        'nilai_kepuasan',
+    ];
+
+    protected $casts = [
+        'nilai_kepuasan' => 'integer',
     ];
 
     protected $with = ['penduduk'];

@@ -63,20 +63,20 @@ class PesanController extends Controller
             ->where('diarsipkan', Pesan::NON_ARSIP)
             ->orderBy('sudah_dibaca', 'ASC')
             ->orderBy('created_at', 'DESC')
-            ->when(! empty($request->get('desa_id')), function ($q) use ($request, &$data) {
-                $data->put('desa_id', $request->get('desa_id'));
+            ->when(! empty($request->input('desa_id')), function ($q) use ($request, &$data) {
+                $data->put('desa_id', $request->input('desa_id'));
 
-                return  $q->where('das_data_desa_id', $request->get('desa_id'));
+                return  $q->where('das_data_desa_id', $request->input('desa_id'));
             })
-            ->when(! empty($request->get('q')), function ($q) use ($request, &$data) {
-                $data->put('search_query', $request->get('q'));
+            ->when(! empty($request->input('q')), function ($q) use ($request, &$data) {
+                $data->put('search_query', $request->input('q'));
 
-                return  $q->where('judul', 'LIKE', "%{$request->get('q')}%");
+                return  $q->where('judul', 'LIKE', "%{$request->input('q')}%");
             })
-            ->when($request->get('sudahdibaca') !== null, function ($q) use ($request, &$data) {
-                $data->put('sudah_dibaca', $request->get('sudahdibaca'));
+            ->when($request->input('sudahdibaca') !== null, function ($q) use ($request, &$data) {
+                $data->put('sudah_dibaca', $request->input('sudahdibaca'));
 
-                return $q->where('sudah_dibaca', (int) $request->get('sudahdibaca'));
+                return $q->where('sudah_dibaca', (int) $request->input('sudahdibaca'));
             })
             ->paginate(Pesan::PER_PAGE);
 
@@ -100,19 +100,18 @@ class PesanController extends Controller
             ->where('jenis', Pesan::PESAN_KELUAR)
             ->where('diarsipkan', Pesan::NON_ARSIP)
             ->orderBy('created_at', 'DESC')
-            ->when(! empty($request->get('desa_id')), function ($q) use ($request, &$data) {
-                $data->put('desa_id', $request->get('desa_id'));
+            ->when(! empty($request->input('desa_id')), function ($q) use ($request, &$data) {
+                $data->put('desa_id', $request->input('desa_id'));
 
-                return  $q->where('das_data_desa_id', $request->get('desa_id'));
+                return  $q->where('das_data_desa_id', $request->input('desa_id'));
             })
-            ->when(! empty($request->get('q')), function ($q) use ($request, &$data) {
-                $data->put('search_query', $request->get('q'));
+            ->when(! empty($request->input('q')), function ($q) use ($request, &$data) {
+                $data->put('search_query', $request->input('q'));
 
-                return  $q->where('judul', 'LIKE', "%{$request->get('q')}%");
+                return  $q->where('judul', 'LIKE', "%{$request->input('q')}%");
             })
-            ->paginate(Pesan::PER_PAGE);        
+            ->paginate(Pesan::PER_PAGE);
         $data->put('list_pesan', $pesan);
-        
 
         return view('pesan.keluar.index', $data->all());
     }
@@ -129,15 +128,15 @@ class PesanController extends Controller
         $pesan = Pesan::with(['detailPesan'])
             ->where('diarsipkan', Pesan::MASUK_ARSIP)
             ->orderBy('created_at', 'DESC')
-            ->when(! empty($request->get('desa_id')), function ($q) use ($request, &$data) {
-                $data->put('desa_id', $request->get('desa_id'));
+            ->when(! empty($request->input('desa_id')), function ($q) use ($request, &$data) {
+                $data->put('desa_id', $request->input('desa_id'));
 
-                return  $q->where('das_data_desa_id', $request->get('desa_id'));
+                return  $q->where('das_data_desa_id', $request->input('desa_id'));
             })
-            ->when(! empty($request->get('q')), function ($q) use ($request, &$data) {
-                $data->put('search_query', $request->get('q'));
+            ->when(! empty($request->input('q')), function ($q) use ($request, &$data) {
+                $data->put('search_query', $request->input('q'));
 
-                return  $q->where('judul', 'LIKE', "%{$request->get('q')}%");
+                return  $q->where('judul', 'LIKE', "%{$request->input('q')}%");
             })
             ->paginate(Pesan::PER_PAGE);
 
@@ -191,10 +190,10 @@ class PesanController extends Controller
     {
         try {
             DB::transaction(function () use ($request) {
-                $desa = (new DesaService())->getDesaByKode($request->get('das_data_desa_id'));
+                $desa = (new DesaService())->getDesaByKode($request->input('das_data_desa_id'));
                 $id = Pesan::create([
-                    'das_data_desa_id' => $request->get('das_data_desa_id'),
-                    'judul' => $request->get('judul'),
+                    'das_data_desa_id' => $request->input('das_data_desa_id'),
+                    'judul' => $request->input('judul'),
                     'jenis' => Pesan::PESAN_KELUAR,
                     'sudah_dibaca' => 1,
                     'additional_info' => ['nama_desa' => $desa->nama ?? ''],
@@ -202,7 +201,7 @@ class PesanController extends Controller
 
                 PesanDetail::create([
                     'pesan_id' => $id,
-                    'text' => Purify::clean($request->get('text')),
+                    'text' => Purify::clean($request->input('text')),
                     'pengirim' => 'kecamatan',
                     'nama_pengirim' => 'kecamatan - '.auth()->user()?->name ?? 'system',
                 ]);
@@ -216,7 +215,7 @@ class PesanController extends Controller
 
     public function setArsipPesan(SetArsipPesanRequest $request): RedirectResponse
     {
-        $pesan = Pesan::findOrFail($request->get('id'));
+        $pesan = Pesan::findOrFail($request->input('id'));
         $pesan->diarsipkan = Pesan::MASUK_ARSIP;
         if ($pesan->save()) {
             return redirect()->route('pesan.arsip')->with('success', 'Pesan berhasil diarsipkan!');
@@ -227,7 +226,7 @@ class PesanController extends Controller
 
     public function setMultipleReadPesanStatus(SetMultipleReadPesanStatusRequest $request): RedirectResponse
     {
-        $array = json_decode($request->get('array_id'));
+        $array = json_decode($request->input('array_id'));
         $pesan = Pesan::whereIn('id', $array)->update([
             'sudah_dibaca' => Pesan::SUDAH_DIBACA,
         ]);
@@ -241,7 +240,7 @@ class PesanController extends Controller
 
     public function setMultipleArsipPesanStatus(SetMultipleArsipPesanStatusRequest $request): RedirectResponse
     {
-        $array = json_decode($request->get('array_id'));
+        $array = json_decode($request->input('array_id'));
         $pesan = Pesan::whereIn('id', $array)->update([
             'diarsipkan' => Pesan::MASUK_ARSIP,
         ]);
@@ -256,8 +255,8 @@ class PesanController extends Controller
     public function replyPesan(ReplyPesanRequest $request): RedirectResponse
     {
         $pesan = PesanDetail::create([
-            'pesan_id' => $request->get('id'),
-            'text' => Purify::clean($request->get('text')),
+            'pesan_id' => $request->input('id'),
+            'text' => Purify::clean($request->input('text')),
             'pengirim' => 'kecamatan',
             'nama_pengirim' => 'kecamatan - '.auth()->user()->name,
         ]);

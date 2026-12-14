@@ -6,6 +6,8 @@
             </div>
             {!! html()->form()->route('setting.info-sistem.store-email-smtp')->method('post')->id('form-smtp')->class('form-horizontal form-label-left')->open() !!}
             <div class="box-body">
+                {{-- jQuery Validation harus dimuat sebelum skrip JsValidator di smtp.form --}}
+                @include('partials.asset_jqueryvalidation')
                 @include('vendor.laravel-log-viewer.smtp.form')
             </div>
             <div class="box-footer pull-right">

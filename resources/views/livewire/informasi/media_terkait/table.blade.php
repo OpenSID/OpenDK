@@ -22,7 +22,7 @@
 
             <hr>
 
-            <x-table :items="$media_terkaits">
+            <x-table :items="$media_terkaits" :responsive="false">
                 <x-table-columns sortable>
                     <x-table-column style="width: 5px;">No</x-table-column>
                     <x-table-column>Aksi</x-table-column>

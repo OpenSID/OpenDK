@@ -1,0 +1,59 @@
+name: Mark OpenDK Release for Night Deploy
+
+on:
+  release:
+    types: [published, edited]
+
+permissions:
+  contents: write
+
+jobs:
+  mark-release:
+    # rilis dari branch 'master' & bukan prerelease
+    if: |
+      github.event.release.target_commitish == 'master' &&
+      github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.target_commitish }}
+
+      - name: Save release tag to marker file
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PUBLISHED_AT: ${{ github.event.release.published_at }}
+        run: |
+          echo "Marking release ${TAG} as pending deploy"
+
+          mkdir -p .github
+          cat > .github/PENDING_RELEASE << EOF
+          {
+            "tag": "${TAG}",
+            "published_at": "${PUBLISHED_AT}",
+            "marked_at": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          }
+          EOF
+
+          echo "Created marker for ${TAG}"
+          cat .github/PENDING_RELEASE
+
+      - name: Commit marker file
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          BRANCH: ${{ github.event.release.target_commitish }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add .github/PENDING_RELEASE
+
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Mark release ${TAG} for night deploy"
+            git push origin HEAD:"${BRANCH}"
+            echo "Marker committed and pushed to ${BRANCH}"
+          fi

@@ -39,6 +39,7 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 28. [#1838](https://github.com/OpenSID/OpenDK/issues/1838) fix(galeri): hapus isian Tipe Media ganda pada form galeri.
 29. [#1839](https://github.com/OpenSID/OpenDK/issues/1839) fix(menu): perbaiki typo teks konfirmasi aktifkan/nonaktifkan menu.
 30. [#1849](https://github.com/OpenSID/OpenDK/issues/1849) Fix: Menu Proses di Media Terkait terpotong tabel.
+31. [#1851](https://github.com/OpenSID/OpenDK/issues/1851) BUG: daftar COA mencampur akun belanja dan pembiayaan di bawah Pendapatan.
 
 
 #### TEKNIS

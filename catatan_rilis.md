@@ -36,6 +36,7 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 25. [#1857](https://github.com/OpenSID/OpenDK/issues/1857) Sinkronisasi Penduduk dari OpenSID Database Gabungan Gagal Diam-diam.
 26. [#1834](https://github.com/OpenSID/OpenDK/issues/1834) fix(potensi): hapus data tidak lagi dilaporkan gagal karena berkas gambar.
 27. [#1836](https://github.com/OpenSID/OpenDK/issues/1836) Fix: Hapus Prosedur menampilkan pesan "Prosedur berhasil disimpan!".
+28. [#1838](https://github.com/OpenSID/OpenDK/issues/1838) fix(galeri): hapus isian Tipe Media ganda pada form galeri.
 
 #### TEKNIS
 

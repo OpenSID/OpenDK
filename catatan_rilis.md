@@ -1,4 +1,4 @@
-Di rilis versi v2611.0.0 di versi ini terdapat modul komentar pada artikel dan perbaikan lain yang diminta Komunitas.
+Di rilis versi v2612.0.0 di versi ini terdapat modul komentar pada artikel dan perbaikan lain yang diminta Komunitas.
 
 Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikasi OpenDK.
 
@@ -32,6 +32,10 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 21. [#1822](https://github.com/OpenSID/OpenDK/issues/1822) Tabel DataTables FAQ, Prosedur, dan Regulasi masih berbahasa Inggris.
 22. [#1824](https://github.com/OpenSID/OpenDK/issues/1824) Tambah Slide tanpa gambar hanya menampilkan "Gagal!! Slide gagal ditambah!" tanpa menyebut penyebabnya.
 23. [#1825](https://github.com/OpenSID/OpenDK/issues/1825) kunci versi FilePond dari unpkg agar logo Media Terkait bisa diunggah.
+24. [#1833](https://github.com/OpenSID/OpenDK/issues/1833) Fix: pisahkan nama kategori Potensi dari ikon judul.
+25. [#1857](https://github.com/OpenSID/OpenDK/issues/1857) Sinkronisasi Penduduk dari OpenSID Database Gabungan Gagal Diam-diam.
+26. [#1834](https://github.com/OpenSID/OpenDK/issues/1834) fix(potensi): hapus data tidak lagi dilaporkan gagal karena berkas gambar.
+27. [#1836](https://github.com/OpenSID/OpenDK/issues/1836) Fix: Hapus Prosedur menampilkan pesan "Prosedur berhasil disimpan!".
 
 #### TEKNIS
 

@@ -55,6 +55,7 @@ class PesanController extends Controller
      * @bodyParam pengirim string required Pengirim pesan. Example: operator@desa.id
      * @bodyParam nama_pengirim string required Nama pengirim. Example: Ahmad
      * @bodyParam pesan_id int ID pesan untuk membalas percakapan yang sudah ada. Example: 5
+     *
      * @response {
      *   "status": true,
      *   "message": "Berhasil mengirim pesan"
@@ -87,14 +88,14 @@ class PesanController extends Controller
                 DB::transaction(function () use ($request, $desa) {
                     $id = Pesan::create([
                         'das_data_desa_id' => $desa->desa_id,
-                        'judul' => $request->get('judul'),
+                        'judul' => $request->input('judul'),
                         'jenis' => Pesan::PESAN_MASUK,
                         'additional_info' => ['nama_desa' => $desa->nama],
                     ])->id;
 
                     PesanDetail::create([
                         'pesan_id' => $id,
-                        'text' => Purify::clean($request->get('pesan')),
+                        'text' => Purify::clean($request->input('pesan')),
                         'pengirim' => $request->pengirim,
                         'nama_pengirim' => $request->nama_pengirim,
                     ]);
@@ -116,6 +117,7 @@ class PesanController extends Controller
      *
      * @bodyParam kode_desa string required Kode desa. Example: 3201012001
      * @bodyParam id int ID pesan terakhir yang diterima (untuk pagination). Example: 0
+     *
      * @response {
      *   "status": true,
      *   "data": [{"id": 1, "judul": "Laporan", "detailPesan": []}]
@@ -149,6 +151,7 @@ class PesanController extends Controller
      * @group OpenSID Integration
      *
      * @queryParam id int required ID pesan. Example: 1
+     *
      * @response {
      *   "status": true,
      *   "data": {"id": 1, "judul": "Laporan", "detailPesan": [{"id": 1, "text": "Isi pesan"}]}
@@ -170,7 +173,7 @@ class PesanController extends Controller
 
     public function setArsipPesan(Request $request)
     {
-        $array = json_decode($request->get('array_id'));
+        $array = json_decode($request->input('array_id'));
         $pesan = Pesan::whereIn('id', $array)->update([
             'diarsipkan' => Pesan::MASUK_ARSIP,
         ]);

@@ -60,4 +60,18 @@ class EventRequest extends FormRequest
             'attachment' => 'file|mimes:jpeg,png,jpg,gif,svg,xlsx,xls,doc,docx,pdf,ppt,pptx|max:2048',
         ];
     }
+
+    /**
+     * Label isian yang tampil di pesan validasi, sesuai label form.
+     *
+     * @return array
+     */
+    public function attributes()
+    {
+        return [
+            'event_name' => 'Nama Kegiatan',
+            'attendants' => 'Orang yang hadir',
+            'description' => 'Deskripsi',
+        ];
+    }
 }

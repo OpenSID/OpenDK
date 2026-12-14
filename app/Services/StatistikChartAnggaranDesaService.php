@@ -86,7 +86,7 @@ class StatistikChartAnggaranDesaService extends BaseApiService
                 if ($year != 'Semua') {
                     $filters['filter[tahun]'] = $year;
                 }
-                $response = $this->apiRequest('/api/v1/keuangan/summary', $filters);
+                $response = $this->apiCached('/api/v1/keuangan/summary', $filters);
                 $data['grafik'] = collect($response)->filter(static fn ($q) => strlen(trim($q['attributes']['template_uuid'])) == 1)->map(function ($item) {
                     return [
                         'anggaran' => $item['attributes']['template_uuid'].'-'.$item['attributes']['uraian'],

@@ -35,6 +35,7 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 24. [#1833](https://github.com/OpenSID/OpenDK/issues/1833) Fix: pisahkan nama kategori Potensi dari ikon judul.
 25. [#1857](https://github.com/OpenSID/OpenDK/issues/1857) Sinkronisasi Penduduk dari OpenSID Database Gabungan Gagal Diam-diam.
 26. [#1834](https://github.com/OpenSID/OpenDK/issues/1834) fix(potensi): hapus data tidak lagi dilaporkan gagal karena berkas gambar.
+27. [#1836](https://github.com/OpenSID/OpenDK/issues/1836) Fix: Hapus Prosedur menampilkan pesan "Prosedur berhasil disimpan!".
 
 #### TEKNIS
 

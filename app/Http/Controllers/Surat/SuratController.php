@@ -53,7 +53,7 @@ class SuratController extends Controller
 
     public function getData()
     {
-        $desa = request()->get('kode_desa');
+        $desa = request()->input('kode_desa');
         return DataTables::of(Surat::arsip()
             ->when($desa, function ($query) use ($desa) {
                 if ($desa !== 'Semua') {

@@ -469,7 +469,7 @@ if (! function_exists('bersihkan_xss')) {
     function bersihkan_xss($str)
     {
         $antiXSS = new AntiXSS;
-        $antiXSS->removeEvilHtmlTags(['iframe']);
+        $antiXSS->addEvilHtmlTags(['iframe']);
         $antiXSS->addEvilAttributes(['http-equiv', 'content']);
 
         return $antiXSS->xss_clean($str);

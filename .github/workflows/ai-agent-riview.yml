@@ -34,10 +34,13 @@ jobs:
 
     permissions:
       pull-requests: write
+      issues: write
 
     steps:
       # ── Step 1: Post komentar "sedang berjalan" ────────────────────────────
       - name: Post "Review Running" Comment
+        # PR dari fork: token read-only, secret SSH tidak tersedia — komentar boleh gagal tanpa bikin job merah.
+        continue-on-error: true
         uses: actions/github-script@v7
         with:
           script: |
@@ -64,7 +67,10 @@ jobs:
             });
 
       # ── Step 2: SSH ke server & launch review di background ───────────────
+      # Secret (CICD_SERVER_*, REVIEW_GITHUB_TOKEN) hanya tersedia untuk PR
+      # dari repo yang sama; PR fork dilewati dengan tenang, bukan gagal.
       - name: Launch Review in Background via SSH
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: appleboy/ssh-action@v1.2.0
         with:
           host:        ${{ secrets.CICD_SERVER_IP }}
@@ -108,6 +114,7 @@ jobs:
       # ── Step 3: Update komentar — review sudah diluncurkan ─────────────────
       - name: Update Comment - Review Launched
         if: success()
+        continue-on-error: true
         uses: actions/github-script@v7
         with:
           script: |
@@ -129,6 +136,7 @@ jobs:
       # ── Step 4: Handle gagal (SSH tidak bisa konek / error) ────────────────
       - name: Handle Failure
         if: failure()
+        continue-on-error: true
         uses: actions/github-script@v7
         with:
           script: |
@@ -323,6 +331,7 @@ jobs:
       # ── Step 5: Handle gagal ────────────────────────────────────────────────
       - name: Handle Failure
         if: failure()
+        continue-on-error: true
         uses: actions/github-script@v7
         with:
           script: |

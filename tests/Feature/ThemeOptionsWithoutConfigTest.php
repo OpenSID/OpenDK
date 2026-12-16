@@ -12,7 +12,7 @@ beforeEach(function () {
 
     scan_themes();
     Themes::query()->update(['active' => 0]);
-    $this->tanpaConfig = Themes::where('vendor', 'opendk')->where('name', 'buen')->firstOrFail();
+    $this->tanpaConfig = buatTemaFixture();
 });
 
 test('pengaturan tema tanpa config.json menampilkan pesan tidak ada pengaturan', function () {

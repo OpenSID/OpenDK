@@ -13,7 +13,9 @@ beforeEach(function () {
     scan_themes();
     Themes::query()->update(['active' => 0]);
     $this->temaA = Themes::where('vendor', 'opendk')->where('name', 'default')->firstOrFail();
-    $this->temaB = Themes::where('vendor', 'opendk')->where('name', 'lentera')->firstOrFail();
+    $this->temaB = buatTemaFixture(json_encode([
+        ['key' => 'warna_utama', 'judul' => 'Warna Utama', 'type' => 'color-picker', 'value' => '#000000', 'group' => 'Tampilan'],
+    ]));
 });
 
 test('mengganti tema tidak mengubah nilai pengaturan tema sebelumnya', function () {

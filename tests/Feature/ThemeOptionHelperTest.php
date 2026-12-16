@@ -37,7 +37,8 @@ test('theme_option memakai nilai cadangan jika kunci tidak dideklarasikan', func
 });
 
 test('theme_option memakai nilai cadangan jika tema aktif tidak punya config.json', function () {
-    aktifkanTemaUntukHelper('buen');
+    $tanpaConfig = buatTemaFixture();
+    $tanpaConfig->update(['active' => 1]);
 
     expect(theme_option('warna_utama', 'merah'))->toBe('merah');
 });

@@ -60,6 +60,9 @@ class AppServiceProvider extends ServiceProvider
             return new CacheService();
         });
 
+        // Singleton agar nilai tema aktif di-memoize per request (theme_option()).
+        $this->app->singleton(\App\Services\ThemeOptionService::class);
+
         /*
         |----------------------------------------------------------------------
         | Class Aliases (pengganti aliases di config/app.php L10-style)

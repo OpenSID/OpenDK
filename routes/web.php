@@ -985,6 +985,8 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::get('rescan', 'rescan')->name('setting.themes.rescan');
                 Route::post('clear-cache', 'clearCache')->name('setting.themes.clear-cache');
                 Route::delete('destroy/{themes}', 'destroy')->name('setting.themes.destroy');
+                Route::get('pengaturan/{themes}', 'pengaturan')->name('setting.themes.opt');
+                Route::put('pengaturan/{themes}', 'updateOptions')->name('setting.themes.opt.update');
             });
 
             // Theme upload — restricted to super-admin only (CRITICAL security boundary)

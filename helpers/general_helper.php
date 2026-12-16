@@ -521,9 +521,22 @@ if (! function_exists('scan_themes')) {
                 'path' => $theme->getPath(),
                 'screenshot' => $theme->getScreenshotImageUrl(),
                 'system' => true,
-                'options' => null,
             ]);
         }
+    }
+}
+
+if (! function_exists('theme_option')) {
+    /**
+     * Nilai opsi tema aktif: nilai tersimpan, lalu default config.json, lalu $default.
+     */
+    function theme_option(string $key, mixed $default = null): mixed
+    {
+        $nilai = app(\App\Services\ThemeOptionService::class)->nilaiTemaAktif();
+        $nilaiKey = $nilai[$key] ?? null;
+
+        // Nilai kosong ('' atau null) dianggap belum diisi, sehingga $default dipakai.
+        return $nilaiKey === null || $nilaiKey === '' ? $default : $nilaiKey;
     }
 }
 

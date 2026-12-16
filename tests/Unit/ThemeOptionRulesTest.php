@@ -2,6 +2,7 @@
 
 use App\Services\ThemeOptionService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Validator;
 
 function definisiUjiRules(): Collection
 {
@@ -42,7 +43,18 @@ test('rules untuk color-picker hanya menerima kode heksa 6 digit', function () {
 test('rules untuk select hanya menerima kunci dari options', function () {
     $rules = app(ThemeOptionService::class)->rulesFromDefinitions(definisiUjiRules());
 
-    expect($rules['opsi.tata_letak'])->toContain('nullable', 'in:lebar,kotak');
+    expect(Validator::make(['x' => 'lebar'], ['x' => $rules['opsi.tata_letak']])->passes())->toBeTrue();
+    expect(Validator::make(['x' => 'lain'], ['x' => $rules['opsi.tata_letak']])->passes())->toBeFalse();
+});
+
+test('rules untuk select aman walau kunci options mengandung koma', function () {
+    $definisi = collect([
+        ['key' => 'pilihan', 'type' => 'select', 'value' => 'a,b', 'options' => ['a,b' => 'A dan B', 'c' => 'C']],
+    ]);
+    $rules = app(ThemeOptionService::class)->rulesFromDefinitions($definisi);
+
+    expect(Validator::make(['x' => 'a,b'], ['x' => $rules['opsi.pilihan']])->passes())->toBeTrue();
+    expect(Validator::make(['x' => 'a'], ['x' => $rules['opsi.pilihan']])->passes())->toBeFalse();
 });
 
 test('opsi readonly tidak mendapat rules', function () {

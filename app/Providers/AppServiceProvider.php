@@ -60,8 +60,8 @@ class AppServiceProvider extends ServiceProvider
             return new CacheService();
         });
 
-        // Singleton agar nilai tema aktif di-memoize per request (theme_option()).
-        $this->app->singleton(\App\Services\ThemeOptionService::class);
+        // Scoped: memo nilai tema aktif hidup selama satu request atau satu job antrean (di-reset Laravel).
+        $this->app->scoped(\App\Services\ThemeOptionService::class);
 
         /*
         |----------------------------------------------------------------------

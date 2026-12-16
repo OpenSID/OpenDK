@@ -7,6 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 
 class ThemeOptionService
@@ -17,14 +18,17 @@ class ThemeOptionService
 
     private const MAKS_UNGGAH_KB = 2048;
 
-    /** @var array<string, mixed>|null Nilai tema aktif, di-memoize selama instance hidup (per request). */
+    /** @var array<string, Collection<int, array<string, mixed>>> Definisi per path config.json, di-memoize per instance. */
+    private array $definisiCache = [];
+
+    /** @var array<string, mixed>|null Nilai tema aktif, di-memoize per instance. */
     private ?array $nilaiTemaAktif = null;
 
     public function __construct(private FileUploadService $fileUploadService) {}
 
     /**
      * Membaca definisi opsi dari config.json di folder tema.
-     * Tema tanpa config.json menghasilkan koleksi kosong.
+     * Tema tanpa config.json menghasilkan koleksi kosong. JSON rusak melempar RuntimeException.
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -32,8 +36,12 @@ class ThemeOptionService
     {
         $path = $this->configPath($themes);
 
+        if (array_key_exists($path, $this->definisiCache)) {
+            return $this->definisiCache[$path];
+        }
+
         if (! File::exists($path)) {
-            return collect();
+            return $this->definisiCache[$path] = collect();
         }
 
         $data = json_decode(File::get($path), true);
@@ -44,10 +52,16 @@ class ThemeOptionService
 
         $kunciTerpakai = [];
 
-        return collect($data)
+        return $this->definisiCache[$path] = collect($data)
             ->filter(function ($opsi) use (&$kunciTerpakai, $themes) {
                 if (! is_array($opsi) || ! isset($opsi['key'], $opsi['type'])) {
                     Log::warning('Opsi tema dilewati: key atau type tidak ada', ['tema' => $themes->slug]);
+
+                    return false;
+                }
+
+                if (! is_string($opsi['key']) || ! preg_match('/^[a-z0-9_]+$/', $opsi['key'])) {
+                    Log::warning('Opsi tema dilewati: key tidak sesuai format', ['tema' => $themes->slug]);
 
                     return false;
                 }
@@ -91,29 +105,44 @@ class ThemeOptionService
     }
 
     /**
-     * Menyimpan nilai untuk opsi yang dideklarasikan tema. Opsi readonly dan kunci tidak dikenal diabaikan.
+     * Menyimpan nilai untuk opsi yang dideklarasikan tema.
+     * Opsi readonly dan kunci tidak dikenal diabaikan. Checkbox $hapus hanya berlaku untuk opsi unggah,
+     * dan tidak berlaku jika pada submit yang sama ada berkas baru untuk opsi itu.
      *
      * @param  array<string, mixed>  $nilai
+     * @param  array<string, mixed>  $hapus
      */
-    public function save(Themes $themes, array $nilai): void
+    public function save(Themes $themes, array $nilai, array $hapus = []): void
     {
         $tersimpan = $themes->options ?? [];
 
         $this->definitions($themes)
             ->filter(fn (array $definisi) => ! ($definisi['readonly'] ?? false))
-            ->each(function (array $definisi) use (&$tersimpan, $nilai) {
+            ->each(function (array $definisi) use (&$tersimpan, $nilai, $hapus) {
                 $kunci = $definisi['key'];
-                if (! array_key_exists($kunci, $nilai)) {
-                    return;
-                }
 
                 if (($definisi['type'] ?? null) === 'unggah') {
-                    $tersimpan[$kunci] = $this->simpanUnggahan($tersimpan[$kunci] ?? null, $nilai[$kunci]);
+                    $hapusDiminta = ($hapus[$kunci] ?? null) === '1';
+
+                    // Kunci tidak dikirim sama sekali: biarkan. Kunci dikirim kosong (middleware
+                    // mengubah '' menjadi null) berarti kosongkan.
+                    if (! array_key_exists($kunci, $nilai) && ! $hapusDiminta) {
+                        return;
+                    }
+
+                    $masukan = $nilai[$kunci] ?? null;
+                    if (! $masukan instanceof UploadedFile && $hapusDiminta) {
+                        $masukan = '';
+                    }
+
+                    $tersimpan[$kunci] = $this->simpanUnggahan($tersimpan[$kunci] ?? null, $masukan ?? '');
 
                     return;
                 }
 
-                $tersimpan[$kunci] = $nilai[$kunci];
+                if (array_key_exists($kunci, $nilai)) {
+                    $tersimpan[$kunci] = $nilai[$kunci];
+                }
             });
 
         $themes->options = $tersimpan;
@@ -123,7 +152,7 @@ class ThemeOptionService
     /**
      * Rules validasi untuk tema yang dibaca dari config.json-nya.
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(Themes $themes): array
     {
@@ -133,7 +162,7 @@ class ThemeOptionService
     /**
      * @param  Collection<int, array<string, mixed>>  $definisi
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rulesFromDefinitions(Collection $definisi): array
     {
@@ -155,17 +184,29 @@ class ThemeOptionService
 
     /**
      * Nilai efektif tema aktif untuk helper theme_option(). Di-memoize per instance.
+     * Galat pada config.json tidak boleh menghentikan situs: dicatat, lalu dianggap tanpa nilai.
      *
      * @return array<string, mixed>
      */
     public function nilaiTemaAktif(): array
     {
-        if ($this->nilaiTemaAktif === null) {
-            $tema = Themes::where('active', 1)->first();
-            $this->nilaiTemaAktif = $tema ? $this->values($tema) : [];
+        if ($this->nilaiTemaAktif !== null) {
+            return $this->nilaiTemaAktif;
         }
 
-        return $this->nilaiTemaAktif;
+        if (! sudahInstal()) {
+            return $this->nilaiTemaAktif = [];
+        }
+
+        try {
+            $tema = Themes::where('active', 1)->first();
+
+            return $this->nilaiTemaAktif = $tema ? $this->values($tema) : [];
+        } catch (RuntimeException $e) {
+            Log::warning('Nilai tema aktif tidak bisa dibaca: ' . $e->getMessage());
+
+            return $this->nilaiTemaAktif = [];
+        }
     }
 
     /**
@@ -202,7 +243,7 @@ class ThemeOptionService
     /**
      * @param  array<string, mixed>  $opsi
      *
-     * @return array<int, string>|null
+     * @return array<int, mixed>|null
      */
     private function rulesUntukJenis(array $opsi): ?array
     {
@@ -211,7 +252,7 @@ class ThemeOptionService
             'input-number' => $this->rulesAngka($opsi),
             'input-email' => ['nullable', 'email'],
             'color-picker' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'select' => ['nullable', 'in:' . implode(',', array_keys($opsi['options'] ?? []))],
+            'select' => ['nullable', Rule::in(array_keys($opsi['options'] ?? []))],
             'unggah' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:' . self::MAKS_UNGGAH_KB],
             default => null,
         };

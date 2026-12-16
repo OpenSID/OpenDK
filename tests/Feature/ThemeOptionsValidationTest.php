@@ -58,3 +58,15 @@ test('pilihan select di luar options ditolak dan nilai lama tetap', function () 
 
     \Illuminate\Support\Facades\File::deleteDirectory(storage_path('framework/testing/tema-validasi'));
 });
+
+test('opsi yang bukan array ditolak dengan validasi, bukan galat server', function () {
+    $this->actingAs($this->superAdmin)
+        ->put(route('setting.themes.opt.update', $this->tema->id), ['opsi' => 'abc'])
+        ->assertSessionHasErrors('opsi');
+});
+
+test('hapus yang bukan array ditolak dengan validasi, bukan galat server', function () {
+    $this->actingAs($this->superAdmin)
+        ->put(route('setting.themes.opt.update', $this->tema->id), ['hapus' => '1'])
+        ->assertSessionHasErrors('hapus');
+});

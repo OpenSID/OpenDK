@@ -533,8 +533,10 @@ if (! function_exists('theme_option')) {
     function theme_option(string $key, mixed $default = null): mixed
     {
         $nilai = app(\App\Services\ThemeOptionService::class)->nilaiTemaAktif();
+        $nilaiKey = $nilai[$key] ?? null;
 
-        return array_key_exists($key, $nilai) && $nilai[$key] !== null ? $nilai[$key] : $default;
+        // Nilai kosong ('' atau null) dianggap belum diisi, sehingga $default dipakai.
+        return $nilaiKey === null || $nilaiKey === '' ? $default : $nilaiKey;
     }
 }
 

@@ -38,11 +38,17 @@ class ThemeOptionsRequest extends FormRequest
      */
     public function rules(): array
     {
+        $rules = [
+            'opsi' => ['nullable', 'array'],
+            'hapus' => ['nullable', 'array'],
+            'hapus.*' => ['nullable', 'in:1'],
+        ];
+
         try {
-            return app(ThemeOptionService::class)->rules($this->route('themes'));
+            return $rules + app(ThemeOptionService::class)->rules($this->route('themes'));
         } catch (\RuntimeException) {
-            // config.json rusak: tidak ada rules; penyimpanan akan ditolak oleh controller.
-            return [];
+            // config.json rusak: hanya validasi bentuk input; penyimpanan ditolak oleh controller.
+            return $rules;
         }
     }
 }

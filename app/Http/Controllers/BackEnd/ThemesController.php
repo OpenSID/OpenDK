@@ -51,14 +51,10 @@ class ThemesController extends BackEndController
     public function updateOptions(ThemeOptionsRequest $request, Themes $themes): RedirectResponse
     {
         $opsi = $request->validated('opsi', []);
-
-        // Checkbox "hapus" mengosongkan opsi (mis. logo) sehingga kembali ke default.
-        foreach (array_keys(array_filter($request->input('hapus', []), fn ($v) => $v === '1')) as $kunci) {
-            $opsi[$kunci] = '';
-        }
+        $hapus = $request->validated('hapus', []);
 
         try {
-            $this->themeOptionService->save($themes, $opsi);
+            $this->themeOptionService->save($themes, $opsi, $hapus);
         } catch (\RuntimeException $e) {
             return redirect()->route('setting.themes.opt', $themes->id)
                 ->with('error', 'Pengaturan tidak bisa disimpan: ' . $e->getMessage());

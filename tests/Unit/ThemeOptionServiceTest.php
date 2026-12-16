@@ -80,3 +80,31 @@ test('definitions melempar RuntimeException jika config.json bukan JSON valid', 
 
     app(ThemeOptionService::class)->definitions(new Themes(['path' => $folder]));
 })->throws(RuntimeException::class, 'config.json');
+
+test('definitions melewati key yang tidak sesuai format', function () {
+    Log::spy();
+    $folder = buatFolderTemaUji(json_encode([
+        ['key' => 'Bad.Key', 'type' => 'input-text', 'value' => ''],
+        ['key' => '*', 'type' => 'input-text', 'value' => ''],
+        ['key' => 'ok_1', 'type' => 'input-text', 'value' => ''],
+    ]));
+
+    $kunci = app(ThemeOptionService::class)->definitions(new Themes(['path' => $folder]))->pluck('key')->all();
+
+    expect($kunci)->toBe(['ok_1']);
+});
+
+test('definitions mencatat peringatan hanya sekali per instance walau dipanggil berulang', function () {
+    Log::spy();
+    $folder = buatFolderTemaUji(json_encode([
+        ['key' => 'aneh', 'type' => 'jenis-tidak-ada', 'value' => 1],
+    ]));
+    $service = app(ThemeOptionService::class);
+    $tema = new Themes(['path' => $folder]);
+
+    $service->definitions($tema);
+    $service->definitions($tema);
+    $service->definitions($tema);
+
+    Log::shouldHaveReceived('warning')->once();
+});

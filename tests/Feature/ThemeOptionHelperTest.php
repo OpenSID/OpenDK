@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Themes;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     scan_themes();
@@ -39,4 +40,26 @@ test('theme_option memakai nilai cadangan jika tema aktif tidak punya config.jso
     aktifkanTemaUntukHelper('buen');
 
     expect(theme_option('warna_utama', 'merah'))->toBe('merah');
+});
+
+test('theme_option memakai $default jika nilai config.json berupa string kosong', function () {
+    aktifkanTemaUntukHelper('default');
+
+    expect(theme_option('email_kontak', 'info@desa.id'))->toBe('info@desa.id');
+});
+
+test('theme_option tidak melempar error jika config.json tema aktif rusak', function () {
+    $folder = storage_path('framework/testing/tema-helper/' . uniqid('t', true));
+    File::ensureDirectoryExists($folder);
+    File::put($folder . '/config.json', '{ rusak');
+
+    Themes::query()->update(['active' => 0]);
+    Themes::create([
+        'vendor' => 'uji', 'name' => 'rusak-' . uniqid(), 'version' => '1.0.0',
+        'path' => $folder . '/', 'active' => 1, 'system' => 0,
+    ]);
+
+    expect(theme_option('warna_utama', 'cadangan'))->toBe('cadangan');
+
+    File::deleteDirectory(storage_path('framework/testing/tema-helper'));
 });

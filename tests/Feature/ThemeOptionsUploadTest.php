@@ -81,3 +81,31 @@ test('checkbox hapus mengembalikan logo ke bawaan tema dan menghapus berkas', fu
     Storage::disk('public')->assertMissing($path);
     expect($this->tema->fresh()->options['logo_situs'])->toBeNull();
 });
+
+test('hapus untuk opsi selain unggah diabaikan', function () {
+    $this->tema->options = ['warna_utama' => '#123456'];
+    $this->tema->save();
+
+    $this->actingAs($this->superAdmin)->put(route('setting.themes.opt.update', $this->tema->id), [
+        'hapus' => ['warna_utama' => '1'],
+    ]);
+
+    expect($this->tema->fresh()->options['warna_utama'])->toBe('#123456');
+});
+
+test('berkas baru mengalahkan checkbox hapus pada submit yang sama', function () {
+    $this->actingAs($this->superAdmin)->put(route('setting.themes.opt.update', $this->tema->id), [
+        'opsi' => ['logo_situs' => UploadedFile::fake()->image('lama.png')],
+    ]);
+    $lama = $this->tema->fresh()->options['logo_situs'];
+
+    $this->actingAs($this->superAdmin)->put(route('setting.themes.opt.update', $this->tema->id), [
+        'opsi' => ['logo_situs' => UploadedFile::fake()->image('baru.png')],
+        'hapus' => ['logo_situs' => '1'],
+    ]);
+
+    $baru = $this->tema->fresh()->options['logo_situs'];
+    expect($baru)->not->toBeNull()->not->toBe($lama);
+    Storage::disk('public')->assertExists($baru);
+    Storage::disk('public')->assertMissing($lama);
+});

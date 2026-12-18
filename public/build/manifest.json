@@ -1,0 +1,29 @@
+{
+  "resources/css/admin-style.css": {
+    "file": "assets/admin-style-ByEyWied.css",
+    "name": "admin-style",
+    "names": [
+      "admin-style.css"
+    ],
+    "src": "resources/css/admin-style.css",
+    "isEntry": true
+  },
+  "resources/js/admin.js": {
+    "file": "assets/admin-BQHyhCZV.js",
+    "name": "admin",
+    "src": "resources/js/admin.js",
+    "isEntry": true
+  },
+  "resources/js/modal-helper.js": {
+    "file": "assets/modal-helper-Cmp-r8xd.js",
+    "name": "modal-helper",
+    "src": "resources/js/modal-helper.js",
+    "isEntry": true
+  },
+  "resources/js/upload_images.js": {
+    "file": "assets/upload_images-B_n7G3R2.js",
+    "name": "upload_images",
+    "src": "resources/js/upload_images.js",
+    "isEntry": true
+  }
+}

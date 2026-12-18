@@ -2,7 +2,7 @@
 
 /*
  * Issue #1880: aset CSS/JS first-party harus dimuat lewat @vite dari build yang
- * sesuai (admin: public/build, website/tema default: public/build-web), bukan
+ * sesuai (admin: public/build, website/tema default: themes/opendk/default/public/build), bukan
  * asset() polos yang URL-nya tidak pernah berubah dan di-cache 30 hari.
  *
  * Layout dibaca dari berkasnya, bukan dirender, sesuai pola LayoutFilePondCdnTest.
@@ -19,7 +19,7 @@ test('layout admin memuat CSS dan JS first-party lewat @vite tanpa build website
     expect($this->adminLayout)
         ->toContain('resources/css/admin-style.css')
         ->toContain('resources/js/modal-helper.js')
-        ->not->toContain('build-web');
+        ->not->toContain('themes/opendk/default/build');
 })->group('feature', 'layout', 'issue-1880');
 
 test('layout dashboard memuat admin.js lewat @vite', function () {
@@ -27,7 +27,7 @@ test('layout dashboard memuat admin.js lewat @vite', function () {
         ->toContain('resources/css/admin-style.css')
         ->toContain('resources/js/admin.js')
         ->toContain('resources/js/modal-helper.js')
-        ->not->toContain('build-web');
+        ->not->toContain('themes/opendk/default/build');
 })->group('feature', 'layout', 'issue-1880');
 
 test('partial upload_images memuat JS lewat @vite', function () {
@@ -57,14 +57,14 @@ test('halaman tema default tidak lagi memuat desa.css lewat asset()', function (
         expect($content)
             ->not->toContain("asset('/css/desa.css')")
             ->toContain('resources/css/desa.css')
-            ->toContain("'themes/opendk/default/build-web'");
+            ->toContain("'themes/opendk/default/build'");
     }
 })->group('feature', 'layout', 'issue-1880');
 
-test('layout tema default memuat CSS dan JS website lewat @vite build-web', function () {
+test('layout tema default memuat CSS dan JS website lewat @vite build tema', function () {
     expect($this->themeLayout)
         ->toContain('resources/css/custom.css')
         ->toContain('resources/css/slider.css')
         ->toContain('resources/js/custom.js')
-        ->toContain("'themes/opendk/default/build-web'");
+        ->toContain("'themes/opendk/default/build'");
 })->group('feature', 'layout', 'issue-1880');

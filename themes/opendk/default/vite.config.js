@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 
 // Build website (tema default). Sumber, konfigurasi, dan hasil build berada di folder tema.
-// Hasil build disalin ke public/themes/opendk/default/build-web (lihat skrip build-web di package.json),
+// Hasil build disalin ke public/themes/opendk/default/build (lihat scripts/build-theme.mjs),
 // karena aset tema dilayani dari jalur publik tersebut (lihat Theme::getAssetsPath).
 export default defineConfig({
     plugins: [
@@ -18,7 +18,7 @@ export default defineConfig({
         }),
     ],
     build: {
-        outDir: 'themes/opendk/default/public/build-web',
+        outDir: 'themes/opendk/default/public/build',
         emptyOutDir: true,
         // custom.css memuat selector tidak valid (`body::-webkit-scrollbar-track :hover`)
         // yang membuat lightningcss gagal. Browser mengabaikan aturan itu, jadi esbuild

@@ -7,7 +7,7 @@ Aset dibagi menjadi dua build terpisah, meniru pola OpenKab:
 | Build | Untuk | Sumber | Konfigurasi | Hasil build |
 |---|---|---|---|---|
 | Admin | Layout admin dan dashboard | `resources/css/`, `resources/js/` | `vite.config.js` | `public/build/` |
-| Website | Beranda dan halaman tema default | `themes/opendk/default/resources/css/`, `themes/opendk/default/resources/js/` | `themes/opendk/default/vite.config.js` | `themes/opendk/default/public/build-web/`, disalin ke `public/themes/opendk/default/build-web/` |
+| Website | Beranda dan halaman tema default | `themes/opendk/default/resources/css/`, `themes/opendk/default/resources/js/` | `themes/opendk/default/vite.config.js` | `themes/opendk/default/public/build/`, disalin ke `public/themes/opendk/default/build/` |
 
 ## Prasyarat
 
@@ -45,21 +45,31 @@ npm ci
 # 2. Build admin: menghasilkan public/build/
 npm run build
 
-# 3. Build website: membangun ke folder tema, lalu menyalin hasilnya
-#    ke public/themes/opendk/default/build-web/
-npm run build-web
+# 3. Build tema: menerima nama tema sebagai parameter
+#    Hasil di themes/opendk/<tema>/public/build, lalu disalin ke
+#    public/themes/opendk/<tema>/build/
+npm run build:theme -- default
 ```
 
-Skrip `build-web` didefinisikan di `package.json` sebagai:
+Skrip `scripts/build-theme.mjs` melakukan tiga hal:
 
-```
-vite --config themes/opendk/default/vite.config.js build
-  && rm -rf public/themes/opendk/default/build-web
-  && mkdir -p public/themes/opendk/default
-  && cp -r themes/opendk/default/public/build-web public/themes/opendk/default/build-web
+1. Memeriksa bahwa `themes/opendk/<tema>/vite.config.js` ada. Jika tidak, skrip berhenti dengan pesan.
+2. Menjalankan `vite build` dengan konfigurasi tema itu. Folder output dipaksa ke `themes/opendk/<tema>/public/build`, sehingga konvensi ini hanya ditulis di skrip.
+3. Menyalin hasil ke `public/themes/opendk/<tema>/build/`, tempat aset tema dilayani (lihat `Theme::getAssetsPath()` pada paket `hexadog/laravel-themes-manager`). Tanpa salinan ini, manifest tidak ditemukan dan halaman gagal dirender.
+
+Membangun tema lain cukup mengganti nama:
+
+```bash
+npm run build:theme -- <nama-tema>
 ```
 
-Langkah salin diperlukan karena aset tema dilayani dari `public/themes/opendk/default/` (lihat `Theme::getAssetsPath()` pada paket `hexadog/laravel-themes-manager`). Tanpa salinan itu, manifest tidak ditemukan dan halaman gagal dirender.
+## Membuat Tema Baru yang Memakai Build
+
+1. Buat `themes/opendk/<tema>/vite.config.js`, salin dari `themes/opendk/default/vite.config.js`, lalu ganti semua path `themes/opendk/default/` dengan `themes/opendk/<tema>/`.
+2. Pindahkan atau salin sumber CSS/JS tema ke `themes/opendk/<tema>/resources/css/` dan `themes/opendk/<tema>/resources/js/`.
+3. Jalankan `npm run build:theme -- <tema>`.
+4. Ganti `asset()` di layout dan halaman tema menjadi `@vite([...], 'themes/opendk/<tema>/build')`.
+5. Commit konfigurasi, sumber, hasil di `themes/opendk/<tema>/public/build/`, dan salinan di `public/themes/opendk/<tema>/build/`.
 
 ## Cara Memanggil Aset di Blade
 
@@ -73,8 +83,8 @@ Admin, dengan build default:
 Website, dengan argumen build kedua:
 
 ```blade
-@vite(['themes/opendk/default/resources/css/custom.css'], 'themes/opendk/default/build-web')
-@vite(['themes/opendk/default/resources/js/custom.js'], 'themes/opendk/default/build-web')
+@vite(['themes/opendk/default/resources/css/custom.css'], 'themes/opendk/default/build')
+@vite(['themes/opendk/default/resources/js/custom.js'], 'themes/opendk/default/build')
 ```
 
 Kunci di array harus sama persis dengan kunci `input` di konfigurasi Vite yang bersangkutan. Untuk tema, kunci berawalan `themes/opendk/default/`, karena Vite dijalankan dari root proyek.
@@ -92,10 +102,10 @@ Kunci di array harus sama persis dengan kunci `input` di konfigurasi Vite yang b
 Hasil build di-commit ke repo karena pipeline deploy tidak menjalankan `npm run build`. Yang di-commit:
 
 - `public/build/`
-- `themes/opendk/default/public/build-web/`
-- `public/themes/opendk/default/build-web/`
+- `themes/opendk/default/public/build/`
+- `public/themes/opendk/default/build/`
 
-Jangan mengedit berkas di `public/build/` atau folder `build-web` secara manual. Ubah sumbernya, lalu jalankan build ulang.
+Jangan mengedit berkas di `public/build/` atau folder `build` secara manual. Ubah sumbernya, lalu jalankan build ulang.
 
 ## Verifikasi
 
@@ -105,7 +115,7 @@ Tes yang relevan:
 # Layout, manifest, dan konfigurasi build
 DB_PASSWORD=rahasia php vendor/bin/pest tests/Feature/Layout
 
-# Beranda: CSS/JS website dimuat dari build-web tanpa error JavaScript
+# Beranda: CSS/JS website dimuat dari build tanpa error JavaScript
 DB_PASSWORD=rahasia php vendor/bin/pest tests/Browser/FirstPartyAssetsTest.php
 ```
 
@@ -114,7 +124,7 @@ Catatan `DB_PASSWORD`: `.env.testing` memakai password yang tidak cocok dengan M
 Verifikasi cache di edge (setelah rilis yang mengubah `custom.css`):
 
 ```bash
-curl -sI "https://<domain>/themes/opendk/default/build-web/assets/custom-<hash>.css" | grep -i cf-cache-status
+curl -sI "https://<domain>/themes/opendk/default/build/assets/custom-<hash>.css" | grep -i cf-cache-status
 ```
 
 Permintaan pertama harus `MISS`, permintaan berikutnya `HIT`.
@@ -122,10 +132,10 @@ Permintaan pertama harus `MISS`, permintaan berikutnya `HIT`.
 ## Masalah yang Sering Terjadi
 
 **`Unable to locate file in Vite manifest: <kunci>`**
-Build belum dijalankan, atau kunci di Blade tidak sama dengan `input` di konfigurasi. Jalankan `npm run build` atau `npm run build-web`, lalu periksa kunci di `manifest.json`.
+Build belum dijalankan, atau kunci di Blade tidak sama dengan `input` di konfigurasi. Jalankan `npm run build` (admin) atau `npm run build:theme -- <tema>` (tema), lalu periksa kunci di `manifest.json`.
 
 **Halaman tema tidak memuat CSS, atau manifest tidak ditemukan**
-Salinan ke `public/themes/opendk/default/build-web/` belum ada. Jalankan `npm run build-web` dari awal, karena skripnya juga melakukan salinan.
+Salinan ke `public/themes/opendk/default/build/` belum ada. Jalankan `npm run build:theme -- default` dari awal, karena skripnya juga melakukan salinan.
 
 **Build website gagal dengan `[lightningcss minify] ... Pseudo-elements like '::before' ...`**
 `custom.css` memuat selector tidak valid (`body::-webkit-scrollbar-track :hover`). Konfigurasi website memakai `build.cssMinify: 'esbuild'` agar build tetap berjalan tanpa mengubah isi sumber. Jangan menghapus opsi itu sebelum selector di `custom.css` diperbaiki.

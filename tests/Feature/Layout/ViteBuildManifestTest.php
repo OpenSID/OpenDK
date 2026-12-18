@@ -2,30 +2,30 @@
 
 /*
  * Issue #1880: dua build Vite terpisah (admin dan website), masing-masing dengan manifest.
- * Meniru pola OpenKab (vite.config-web.js, outDir public/build-web).
+ * Konfigurasi per folder tema; hasil build disalin oleh scripts/build-theme.mjs.
  */
 
 beforeEach(function () {
     $this->adminManifestPath = public_path('build/manifest.json');
-    $this->webManifestPath = base_path('themes/opendk/default/public/build-web/manifest.json');
+    $this->webManifestPath = base_path('themes/opendk/default/public/build/manifest.json');
 });
 
-test('konfigurasi build website terpisah tersedia dengan outDir public/build-web', function () {
+test('konfigurasi build tema default tersedia dengan outDir public/build', function () {
     $path = base_path('themes/opendk/default/vite.config.js');
 
     expect(file_exists($path))->toBeTrue();
     expect(file_get_contents($path))
-        ->toContain("outDir: 'themes/opendk/default/public/build-web'")
+        ->toContain("outDir: 'themes/opendk/default/public/build'")
         ->toContain('themes/opendk/default/resources/css/custom.css')
         ->toContain('themes/opendk/default/resources/js/custom.js');
 })->group('feature', 'build', 'issue-1880');
 
-test('package.json punya skrip build dan build-web', function () {
+test('package.json punya skrip build dan build:theme', function () {
     $package = json_decode(file_get_contents(base_path('package.json')), true);
 
     expect($package['scripts'])
         ->toHaveKey('build')
-        ->toHaveKey('build-web');
+        ->toHaveKey('build:theme');
 })->group('feature', 'build', 'issue-1880');
 
 test('manifest admin memuat semua entri build admin', function () {
@@ -94,4 +94,22 @@ test('berkas lama di public/css dan public/js tetap ada untuk tema lain', functi
     foreach ($legacy as $file) {
         expect(file_exists($file))->toBeTrue("Berkas lama hilang: {$file}");
     }
+})->group('feature', 'build', 'issue-1880');
+
+test('skrip build:theme menolak pemanggilan tanpa nama tema', function () {
+    $output = [];
+    $code = 0;
+    exec('cd '.escapeshellarg(base_path()).' && node scripts/build-theme.mjs 2>&1', $output, $code);
+
+    expect($code)->toBe(1);
+    expect(implode("\n", $output))->toContain('Pemakaian: npm run build:theme');
+})->group('feature', 'build', 'issue-1880');
+
+test('skrip build:theme menolak tema tanpa konfigurasi Vite', function () {
+    $output = [];
+    $code = 0;
+    exec('cd '.escapeshellarg(base_path()).' && node scripts/build-theme.mjs tema-tidak-ada 2>&1', $output, $code);
+
+    expect($code)->toBe(1);
+    expect(implode("\n", $output))->toContain('belum punya konfigurasi Vite');
 })->group('feature', 'build', 'issue-1880');

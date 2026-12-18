@@ -12,7 +12,7 @@
         "test:perf:ci": "k6 run --out json=tests/performance/k6-results.json tests/performance/load-test.js",
         "test:contract": "php vendor/bin/pest tests/Contract --group=contract",
         "build": "vite build",
-        "build-web": "vite --config themes/opendk/default/vite.config.js build && rm -rf public/themes/opendk/default/build-web && mkdir -p public/themes/opendk/default && cp -r themes/opendk/default/public/build-web public/themes/opendk/default/build-web"
+        "build:theme": "node scripts/build-theme.mjs"
     },
     "devDependencies": {
         "@shufo/prettier-plugin-blade": "^1.15.0",

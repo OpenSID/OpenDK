@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Beranda')
 @push('css')
-    @vite(['themes/opendk/default/resources/css/desa.css'], 'themes/opendk/default/build-web')
+    @vite(['themes/opendk/default/resources/css/desa.css'], 'themes/opendk/default/build')
     <link rel="preconnect" href="https://fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Lato:wght@700&display=swap" rel="stylesheet">
 @endpush

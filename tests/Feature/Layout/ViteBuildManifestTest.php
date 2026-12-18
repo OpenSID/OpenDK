@@ -35,6 +35,7 @@ test('manifest admin memuat semua entri build admin', function () {
 
     expect($manifest)
         ->toHaveKey('resources/css/admin-style.css')
+        ->toHaveKey('resources/css/bagan.css')
         ->toHaveKey('resources/js/admin.js')
         ->toHaveKey('resources/js/modal-helper.js')
         ->toHaveKey('resources/js/upload_images.js');

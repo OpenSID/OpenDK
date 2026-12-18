@@ -8,6 +8,7 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/admin-style.css',
+                'resources/css/bagan.css',
                 'resources/js/admin.js',
                 'resources/js/modal-helper.js',
                 'resources/js/upload_images.js',

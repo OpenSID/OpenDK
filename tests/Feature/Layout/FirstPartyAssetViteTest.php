@@ -68,3 +68,33 @@ test('layout tema default memuat CSS dan JS website lewat @vite build tema', fun
         ->toContain('resources/js/custom.js')
         ->toContain("'themes/opendk/default/build'");
 })->group('feature', 'layout', 'issue-1880');
+
+test('tidak ada view admin atau tema default yang memuat aset first-party lewat asset()', function () {
+    $names = 'admin-style|modal-helper|admin|upload_images|custom|desa|slider|placeholder-loading|bagan';
+    $pattern = "#asset\(\s*['\"]/?(css|js)/(".$names.")(\.min)?\.(css|js)['\"]\s*\)#";
+
+    $roots = [resource_path('views'), base_path('themes/opendk/default/resources/views')];
+    $offenders = [];
+
+    foreach ($roots as $root) {
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root));
+        foreach ($iterator as $file) {
+            if (! $file->isFile() || ! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            if (preg_match($pattern, file_get_contents($file->getPathname()))) {
+                $offenders[] = $file->getPathname();
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+})->group('feature', 'layout', 'issue-1880');
+
+test('halaman verify-login memuat modal-helper lewat @vite', function () {
+    $content = file_get_contents(resource_path('views/auth/2fa/verify-login.blade.php'));
+
+    expect($content)
+        ->toContain("@vite(['resources/js/modal-helper.js'])")
+        ->not->toContain("asset('/js/modal-helper.js')");
+})->group('feature', 'layout', 'issue-1880');

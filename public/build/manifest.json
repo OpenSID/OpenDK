@@ -8,6 +8,15 @@
     "src": "resources/css/admin-style.css",
     "isEntry": true
   },
+  "resources/css/bagan.css": {
+    "file": "assets/bagan-fNSHGDp9.css",
+    "name": "bagan",
+    "names": [
+      "bagan.css"
+    ],
+    "src": "resources/css/bagan.css",
+    "isEntry": true
+  },
   "resources/js/admin.js": {
     "file": "assets/admin-D466aKe0.js",
     "name": "admin",

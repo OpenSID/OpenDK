@@ -102,3 +102,12 @@ function bindSubmitConfirm(selector, title, text, confirmText) {
         });
     });
 }
+
+// Vite memuat berkas ini sebagai module, sehingga deklarasi top-level tidak lagi menjadi
+// global seperti skrip klasik. Ekspos ke window agar onclick dan skrip inline di view tetap berfungsi.
+Object.assign(window, {
+    openAlert,
+    openConfirm,
+    bindMethodModal,
+    bindSubmitConfirm,
+});

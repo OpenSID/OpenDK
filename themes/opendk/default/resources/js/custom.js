@@ -203,3 +203,14 @@ $(".drop-down").hover(function () {
 $(".drop-down").mouseleave(function () {
   $(".dropdown-menu").removeClass("display-on");
 });
+
+// Vite memuat berkas ini sebagai module, sehingga deklarasi top-level tidak lagi menjadi
+// global seperti skrip klasik. Ekspos ke window agar onclick dan skrip inline di view tetap berfungsi.
+Object.assign(window, {
+    stickyFunction,
+    terbilang,
+    formatDate,
+    generateDropdownYear,
+    renderGaleriMedia,
+    isGaleriPlayable,
+});

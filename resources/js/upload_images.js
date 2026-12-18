@@ -41,3 +41,9 @@ $("#lampiran3").change(function() {
 $("#lampiran4").change(function() {
     readURL(this, 'lampiran4');
 });
+
+// Vite memuat berkas ini sebagai module, sehingga deklarasi top-level tidak lagi menjadi
+// global seperti skrip klasik. Ekspos ke window agar onclick dan skrip inline di view tetap berfungsi.
+Object.assign(window, {
+    readURL,
+});

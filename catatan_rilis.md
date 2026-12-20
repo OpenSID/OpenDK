@@ -7,24 +7,6 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 
 #### BUG
 
-1. [#1815](https://github.com/OpenSID/OpenDK/issues/1815) Dashboard admin 504 saat tabel visitors besar.
-2. [#1817](https://github.com/OpenSID/OpenDK/issues/1817) Halaman Statistik Pengunjung (counter) sangat lambat: tabel visitors tanpa index.
-3. [#1819](https://github.com/OpenSID/OpenDK/issues/1819) Label salah di Pengaturan Jenis Penyakit dan Tipe Regulasi.
-4. [#1820](https://github.com/OpenSID/OpenDK/issues/1820) Halaman Visi dan Misi di website menampilkan tulisan "null" jika Visi/Misi belum diisi.
-5. [#1821](https://github.com/OpenSID/OpenDK/issues/1821) Pesan validasi Event dan FAQ memakai label form.
-6. [#1822](https://github.com/OpenSID/OpenDK/issues/1822) Tabel DataTables FAQ, Prosedur, dan Regulasi masih berbahasa Inggris.
-7. [#1824](https://github.com/OpenSID/OpenDK/issues/1824) Tambah Slide tanpa gambar hanya menampilkan "Gagal!! Slide gagal ditambah!" tanpa menyebut penyebabnya.
-8. [#1825](https://github.com/OpenSID/OpenDK/issues/1825) kunci versi FilePond dari unpkg agar logo Media Terkait bisa diunggah.
-9. [#1833](https://github.com/OpenSID/OpenDK/issues/1833) Fix: pisahkan nama kategori Potensi dari ikon judul.
-10. [#1857](https://github.com/OpenSID/OpenDK/issues/1857) Sinkronisasi Penduduk dari OpenSID Database Gabungan Gagal Diam-diam.
-11. [#1834](https://github.com/OpenSID/OpenDK/issues/1834) fix(potensi): hapus data tidak lagi dilaporkan gagal karena berkas gambar.
-12. [#1836](https://github.com/OpenSID/OpenDK/issues/1836) Fix: Hapus Prosedur menampilkan pesan "Prosedur berhasil disimpan!".
-13. [#1838](https://github.com/OpenSID/OpenDK/issues/1838) fix(galeri): hapus isian Tipe Media ganda pada form galeri.
-14. [#1839](https://github.com/OpenSID/OpenDK/issues/1839) fix(menu): perbaiki typo teks konfirmasi aktifkan/nonaktifkan menu.
-15. [#1849](https://github.com/OpenSID/OpenDK/issues/1849) Fix: Menu Proses di Media Terkait terpotong tabel.
-16. [#1851](https://github.com/OpenSID/OpenDK/issues/1851) BUG: daftar COA mencampur akun belanja dan pembiayaan di bawah Pendapatan.
-17. [#1852](https://github.com/OpenSID/OpenDK/issues/1852) fix(jabatan): tombol tambah di Data Jabatan memakai create_url.
-
 
 #### TEKNIS
 
@@ -33,4 +15,10 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 
 #### KEAMANAN
 
-1. [#1846](https://github.com/OpenSID/OpenDK/issues/1846) Halaman statistik kecamatan mengirim ±180 request HTTP ke API Database Gabungan per tampilan (N+1, tanpa cache, rentan 429).
+1. [#1861](https://github.com/OpenSID/OpenDK/issues/1861) [Security] Reflected XSS lewat slug pada halaman detail galeri (galeri/detail/{slug}).
+2. [#1862](https://github.com/OpenSID/OpenDK/issues/1862) fix(galeri): encode slug album dari URL sebelum dipakai di JavaScript.
+3. [#1864](https://github.com/OpenSID/OpenDK/issues/1864) fix(komplain): tampilkan isi laporan publik sebagai teks.
+4. [#1863](https://github.com/OpenSID/OpenDK/issues/1863) fix(potensi): encode id dari URL sebelum dipakai di JavaScript.
+5. [#1865](https://github.com/OpenSID/OpenDK/issues/1865) [Security] Output HTML konten admin (artikel, event, widget) tanpa sanitasi.
+6. [#1866](https://github.com/OpenSID/OpenDK/issues/1866) fix(helper): iframe hanya untuk embed dari host terpercaya.
+7. [#1868](https://github.com/OpenSID/OpenDK/issues/1868) [Security] Script CDN tanpa SRI, termasuk minibarjs@latest.

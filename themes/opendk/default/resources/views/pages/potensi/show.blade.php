@@ -28,7 +28,7 @@
             function loadPotensiDetail() {
                 // Make API call to get potensi by id
                 $.ajax({
-                    url: '{!! $urlApi !!}/potensi?filter[id]={!! $id !!}',
+                    url: '{!! $urlApi !!}/potensi?filter[id]=' + encodeURIComponent(@json($id)),
                     method: 'GET',
                     success: function(response) {
                         if (response.data && response.data.length > 0) {

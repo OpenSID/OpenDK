@@ -30,7 +30,7 @@
                                 <span class="description">{{ auth()->guest() && $item->anonim ? 'Anonim' : $item->nama }} melaporkan - {{ diff_for_humans($item->created_at) }}</span>
                             </div>
                             <p>
-                                {!! get_words($item->laporan, 35) !!} ...
+                                {{ get_words($item->laporan, 35) }} ...
                             </p>
                             <ul class="list-inline">
                                 <li><a href="{{ route('sistem-komplain.komplain', $item->slug) }}" class="link-black text-sm"><i class="fa fa-comments-o margin-r-5"></i> Tindak Lanjut Laporan ({{ count($item->jawabs) }})</a></li>

@@ -32,7 +32,7 @@
                     @endif
                 </p>
                     
-                <p>{!! $artikel->isi !!}</p>
+                <p>{!! bersihkan_xss($artikel->isi) !!}</p>
                 <hr />
                 <div style="margin-top:-10px" class="sharethis-inline-share-buttons"></div>
             </div>

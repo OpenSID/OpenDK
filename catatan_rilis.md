@@ -7,10 +7,6 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 
 #### BUG
 
-1. [#1861](https://github.com/OpenSID/OpenDK/issues/1861) [Security] Reflected XSS lewat slug pada halaman detail galeri (galeri/detail/{slug}).
-2. [#1862](https://github.com/OpenSID/OpenDK/issues/1862) fix(galeri): encode slug album dari URL sebelum dipakai di JavaScript.
-3. [#1864](https://github.com/OpenSID/OpenDK/issues/1864) fix(komplain): tampilkan isi laporan publik sebagai teks.
-4. [#1863](https://github.com/OpenSID/OpenDK/issues/1863) fix(potensi): encode id dari URL sebelum dipakai di JavaScript.
 
 #### TEKNIS
 
@@ -19,4 +15,8 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 
 #### KEAMANAN
 
-1. [#1846](https://github.com/OpenSID/OpenDK/issues/1846) Halaman statistik kecamatan mengirim ±180 request HTTP ke API Database Gabungan per tampilan (N+1, tanpa cache, rentan 429).
+1. [#1861](https://github.com/OpenSID/OpenDK/issues/1861) [Security] Reflected XSS lewat slug pada halaman detail galeri (galeri/detail/{slug}).
+2. [#1862](https://github.com/OpenSID/OpenDK/issues/1862) fix(galeri): encode slug album dari URL sebelum dipakai di JavaScript.
+3. [#1864](https://github.com/OpenSID/OpenDK/issues/1864) fix(komplain): tampilkan isi laporan publik sebagai teks.
+4. [#1863](https://github.com/OpenSID/OpenDK/issues/1863) fix(potensi): encode id dari URL sebelum dipakai di JavaScript.
+5. [#1865](https://github.com/OpenSID/OpenDK/issues/1865) [Security] Output HTML konten admin (artikel, event, widget) tanpa sanitasi.

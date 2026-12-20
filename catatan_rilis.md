@@ -9,6 +9,7 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 
 1. [#1861](https://github.com/OpenSID/OpenDK/issues/1861) [Security] Reflected XSS lewat slug pada halaman detail galeri (galeri/detail/{slug}).
 2. [#1862](https://github.com/OpenSID/OpenDK/issues/1862) fix(galeri): encode slug album dari URL sebelum dipakai di JavaScript.
+3. [#1864](https://github.com/OpenSID/OpenDK/issues/1864) fix(komplain): tampilkan isi laporan publik sebagai teks.
 
 #### TEKNIS
 

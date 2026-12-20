@@ -46,6 +46,7 @@ use App\Http\Controllers\Setting\JenisPenyakitController;
 use App\Http\Controllers\Setting\KategoriKomplainController;
 use App\Http\Controllers\Setting\NavigationController;
 use App\Http\Controllers\Setting\NavMenuController;
+use App\Http\Controllers\Setting\CacheController;
 use App\Http\Controllers\Setting\PengaturanDatabaseController;
 use App\Http\Controllers\Setting\SlideController;
 use App\Http\Controllers\Setting\TipePotensiController;
@@ -1043,6 +1044,12 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
             Route::group(['prefix' => 'restore-database', 'controller' => PengaturanDatabaseController::class, 'middleware' => ['action_permission:access.setting.database']], function () {
                 Route::get('/', 'restoreDatabase')->name('setting.pengaturan-database.restore');
                 Route::post('/restore-running', 'restoreBackup')->name('setting.pengaturan-database.runrestore');
+            });
+
+            // Pembersihan Cache
+            Route::group(['prefix' => 'cache', 'controller' => CacheController::class, 'middleware' => ['action_permission:access.setting.info_sistem']], function () {
+                Route::get('/', 'index')->name('setting.cache.index');
+                Route::post('/prune', 'prune')->name('setting.cache.prune');
             });
 
             // Jenis Dokumen

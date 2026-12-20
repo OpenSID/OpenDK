@@ -26,3 +26,4 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 6. [#1866](https://github.com/OpenSID/OpenDK/issues/1866) fix(helper): iframe hanya untuk embed dari host terpercaya.
 7. [#1868](https://github.com/OpenSID/OpenDK/issues/1868) [Security] Script CDN tanpa SRI, termasuk minibarjs@latest.
 8. [#1867](https://github.com/OpenSID/OpenDK/issues/1867) fix(profil): escape data desa dengan Js::from di halaman letak geografis.
+9. [#1881](https://github.com/OpenSID/OpenDK/issues/1881) Fix: Cache API menumpuk entri kedaluwarsa dan kunci cache dari parameter bebas.

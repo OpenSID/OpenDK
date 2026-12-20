@@ -469,10 +469,57 @@ if (! function_exists('bersihkan_xss')) {
     function bersihkan_xss($str)
     {
         $antiXSS = new AntiXSS;
+        // iframe dibiarkan lolos dari AntiXSS agar embed dari editor (TinyMCE
+        // plugin media) tetap bisa tampil. Iframe ke host lain dibuang di bawah.
         $antiXSS->removeEvilHtmlTags(['iframe']);
         $antiXSS->addEvilAttributes(['http-equiv', 'content']);
 
-        return $antiXSS->xss_clean($str);
+        return bersihkan_iframe_asing($antiXSS->xss_clean($str));
+    }
+}
+
+if (! function_exists('bersihkan_iframe_asing')) {
+    /**
+     * Pertahankan iframe hanya jika sumbernya host embed yang dikenal, buang sisanya.
+     */
+    function bersihkan_iframe_asing($html)
+    {
+        return preg_replace_callback(
+            '~<iframe\b[^>]*>(?:.*?</iframe\s*>)?~is',
+            function (array $potongan) {
+                if (preg_match('~(?<![\w-])src\s*=\s*(["\']?)([^"\'\s>]+)\1~i', $potongan[0], $src)
+                    && iframe_src_diizinkan(html_entity_decode($src[2]))) {
+                    return $potongan[0];
+                }
+
+                return '';
+            },
+            $html
+        );
+    }
+}
+
+if (! function_exists('iframe_src_diizinkan')) {
+    /**
+     * Hanya HTTPS ke host embed video dan peta yang dikenal.
+     */
+    function iframe_src_diizinkan(string $url): bool
+    {
+        $bagian = parse_url(trim($url));
+
+        if (($bagian['scheme'] ?? '') !== 'https' || empty($bagian['host'])) {
+            return false;
+        }
+
+        $host = strtolower($bagian['host']);
+        $path = $bagian['path'] ?? '/';
+
+        return match (true) {
+            in_array($host, ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'], true) => str_starts_with($path, '/embed/'),
+            $host === 'player.vimeo.com' => str_starts_with($path, '/video/'),
+            $host === 'www.google.com' => str_starts_with($path, '/maps/embed'),
+            default => false,
+        };
     }
 }
 
@@ -521,9 +568,22 @@ if (! function_exists('scan_themes')) {
                 'path' => $theme->getPath(),
                 'screenshot' => $theme->getScreenshotImageUrl(),
                 'system' => true,
-                'options' => null,
             ]);
         }
+    }
+}
+
+if (! function_exists('theme_option')) {
+    /**
+     * Nilai opsi tema aktif: nilai tersimpan, lalu default config.json, lalu $default.
+     */
+    function theme_option(string $key, mixed $default = null): mixed
+    {
+        $nilai = app(\App\Services\ThemeOptionService::class)->nilaiTemaAktif();
+        $nilaiKey = $nilai[$key] ?? null;
+
+        // Nilai kosong ('' atau null) dianggap belum diisi, sehingga $default dipakai.
+        return $nilaiKey === null || $nilaiKey === '' ? $default : $nilaiKey;
     }
 }
 

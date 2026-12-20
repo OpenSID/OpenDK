@@ -1,0 +1,32 @@
+[
+    {
+        "judul": "Warna Utama",
+        "key": "warna_utama",
+        "value": "#3c8dbc",
+        "type": "color-picker",
+        "keterangan": "Warna utama untuk navigasi dan tombol.",
+        "options": null,
+        "readonly": false,
+        "group": "Tampilan"
+    },
+    {
+        "judul": "Logo Situs",
+        "key": "logo_situs",
+        "value": "",
+        "type": "unggah",
+        "keterangan": "Logo yang tampil di header. Kosongkan untuk memakai logo bawaan.",
+        "options": null,
+        "readonly": false,
+        "group": "Identitas"
+    },
+    {
+        "judul": "Email Kontak",
+        "key": "email_kontak",
+        "value": "",
+        "type": "input-email",
+        "keterangan": "Alamat email yang ditampilkan di footer.",
+        "options": null,
+        "readonly": false,
+        "group": "Kontak"
+    }
+]

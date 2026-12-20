@@ -11,7 +11,7 @@
 
                 <hr>
                 <div class="event-description">
-                    {!! $event->description !!}
+                    {!! bersihkan_xss($event->description) !!}
                 </div>
 
                 @if ($event->attendants)

@@ -5,6 +5,8 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 
 #### FITUR
 
+1. [#1878](https://github.com/OpenSID/OpenDK/issues/1878) feat(tema): pengaturan tema lewat config.json.
+
 #### BUG
 
 

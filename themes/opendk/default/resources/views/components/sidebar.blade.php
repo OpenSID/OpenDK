@@ -15,7 +15,7 @@
                             <h3 class="box-title">{{ strip_tags($widget['judul']) }}</h3>
                         </div>
                         <div class="box-body">
-                            {!! html_entity_decode($widget['isi']) !!}
+                            {!! bersihkan_xss(html_entity_decode($widget['isi'])) !!}
                         </div>
                     @else
                         @includeIf("widgets.{$namaWidget}", ['judul' => $widget['judul']])

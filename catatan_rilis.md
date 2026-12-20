@@ -21,3 +21,4 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 4. [#1863](https://github.com/OpenSID/OpenDK/issues/1863) fix(potensi): encode id dari URL sebelum dipakai di JavaScript.
 5. [#1865](https://github.com/OpenSID/OpenDK/issues/1865) [Security] Output HTML konten admin (artikel, event, widget) tanpa sanitasi.
 6. [#1866](https://github.com/OpenSID/OpenDK/issues/1866) fix(helper): iframe hanya untuk embed dari host terpercaya.
+7. [#1868](https://github.com/OpenSID/OpenDK/issues/1868) [Security] Script CDN tanpa SRI, termasuk minibarjs@latest.

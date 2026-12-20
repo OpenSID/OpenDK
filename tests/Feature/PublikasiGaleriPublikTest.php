@@ -61,5 +61,5 @@ it('builds the storage base url without a double slash', function () {
 it('loads the shared media rendering helper on the galeri pages', function () {
     $response = $this->get(route('publik.publikasi.galeri.detail', 'album-publik'));
 
-    $response->assertSee('custom.js', false);
+    $response->assertSee('themes/opendk/default/build/assets/custom-', false);
 });

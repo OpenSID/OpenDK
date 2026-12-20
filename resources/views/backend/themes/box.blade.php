@@ -23,7 +23,7 @@
                 <a href="{{ route('setting.themes.activate', $id) }}" class="btn btn-info btn-sm" title="Aktifkan Tema"><i class="fa fa-star-o"></i></a>
                 @include('forms.aksi', ['delete_url' => route('setting.themes.destroy', $id)])
             @endif
-            {{-- <a href="{{ route('setting.themes.opt') }}" class="btn bg-navy btn-sm" title="Pengaturan Tema"><i class="fa fa-cog"></i></a> --}}
+            <a href="{{ route('setting.themes.opt', $id) }}" class="btn bg-navy btn-sm" title="Pengaturan Tema"><i class="fa fa-cog"></i></a>
         </div>
     </div>
 

@@ -1,5 +1,5 @@
 @push('css')
-    <link rel="stylesheet" href="{{ asset('css/bagan.css') }}">
+    @vite(['resources/css/bagan.css'])
     <link rel="stylesheet" href="{{ asset('bower_components/orgchart/css/jquery.orgchart.min.css') }}">
 @endpush
 

@@ -1,0 +1,44 @@
+{
+  "themes/opendk/default/resources/css/custom.css": {
+    "file": "assets/custom-Bb0Cf-J_.css",
+    "name": "custom",
+    "names": [
+      "custom.css"
+    ],
+    "src": "themes/opendk/default/resources/css/custom.css",
+    "isEntry": true
+  },
+  "themes/opendk/default/resources/css/desa.css": {
+    "file": "assets/desa-BSRg_ZWO.css",
+    "name": "desa",
+    "names": [
+      "desa.css"
+    ],
+    "src": "themes/opendk/default/resources/css/desa.css",
+    "isEntry": true
+  },
+  "themes/opendk/default/resources/css/placeholder-loading.css": {
+    "file": "assets/placeholder-loading-pk5tya-F.css",
+    "name": "placeholder-loading",
+    "names": [
+      "placeholder-loading.css"
+    ],
+    "src": "themes/opendk/default/resources/css/placeholder-loading.css",
+    "isEntry": true
+  },
+  "themes/opendk/default/resources/css/slider.css": {
+    "file": "assets/slider-MPDTaSzP.css",
+    "name": "slider",
+    "names": [
+      "slider.css"
+    ],
+    "src": "themes/opendk/default/resources/css/slider.css",
+    "isEntry": true
+  },
+  "themes/opendk/default/resources/js/custom.js": {
+    "file": "assets/custom-Kb6a1TbI.js",
+    "name": "custom",
+    "src": "themes/opendk/default/resources/js/custom.js",
+    "isEntry": true
+  }
+}

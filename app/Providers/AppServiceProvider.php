@@ -60,6 +60,9 @@ class AppServiceProvider extends ServiceProvider
             return new CacheService();
         });
 
+        // Scoped: memo nilai tema aktif hidup selama satu request atau satu job antrean (di-reset Laravel).
+        $this->app->scoped(\App\Services\ThemeOptionService::class);
+
         /*
         |----------------------------------------------------------------------
         | Class Aliases (pengganti aliases di config/app.php L10-style)

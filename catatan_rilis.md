@@ -25,3 +25,4 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 5. [#1865](https://github.com/OpenSID/OpenDK/issues/1865) [Security] Output HTML konten admin (artikel, event, widget) tanpa sanitasi.
 6. [#1866](https://github.com/OpenSID/OpenDK/issues/1866) fix(helper): iframe hanya untuk embed dari host terpercaya.
 7. [#1868](https://github.com/OpenSID/OpenDK/issues/1868) [Security] Script CDN tanpa SRI, termasuk minibarjs@latest.
+8. [#1867](https://github.com/OpenSID/OpenDK/issues/1867) fix(profil): escape data desa dengan Js::from di halaman letak geografis.

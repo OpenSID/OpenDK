@@ -31,12 +31,12 @@
 
 namespace App\Http\Controllers\Api\Frontend;
 
+use App\Repositories\StatistikPendudukApiRepository;
 use App\Services\StatistikPendudukService;
 use App\Support\StatistikFailureTracker;
-use App\Repositories\StatistikPendudukApiRepository;
 use App\Transformers\StatistikPendudukTransformer;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Fractal\Fractal;
 
@@ -45,6 +45,7 @@ use Spatie\Fractal\Fractal;
  *     version="1.0.0",
  *     title="OpenDK Desa API",
  *     description="API untuk mengakses data profil dengan Spatie Query Builder filtering dan sorting",
+ *
  *     @OA\Contact(
  *         name="OpenDK Development Team",
  *         email="dev@opendesa.id"
@@ -76,24 +77,31 @@ class StatistikPendudukController extends BaseController
      *     summary="Get statistik penduduk",
      *     description="Retrieve statistik penduduk data with dashboard metrics and various charts",
      *     tags={"Statistik Penduduk"},
+     *
      *     @OA\Parameter(
      *         name="filter[kategori]",
      *         in="query",
      *         description="Category for filtering",
      *         required=false,
+     *
      *         @OA\Schema(type="string", default="Semua")
      *     ),
+     *
      *     @OA\Parameter(
      *         name="filter[tahun]",
      *         in="query",
      *         description="Year for filtering",
      *         required=false,
+     *
      *         @OA\Schema(type="string", default="2025")
      *     ),
+     *
      *     @OA\Response(
      *         response=200,
      *         description="Successful operation",
+     *
      *         @OA\JsonContent(
+     *
      *             @OA\Property(property="data", type="array", @OA\Items(
      *                 type="object",
      *                 @OA\Property(property="type", type="string", example="statistik-penduduk"),
@@ -152,10 +160,13 @@ class StatistikPendudukController extends BaseController
      *             )
      *         )
      *     ),
+     *
      *     @OA\Response(
      *         response=500,
      *         description="Server error",
+     *
      *         @OA\JsonContent(
+     *
      *             @OA\Property(property="message", type="string", example="Internal server error")
      *         )
      *     )
@@ -170,8 +181,8 @@ class StatistikPendudukController extends BaseController
             return $hit;
         }
 
-        $desa = $request->get('desa', 'Semua');
-        $tahun = $request->get('tahun', date('Y'));
+        $desa = $request->input('desa', 'Semua');
+        $tahun = $request->input('tahun', date('Y'));
 
         StatistikFailureTracker::reset();
         $respons = $this->fractal($this->repository->data($desa, $tahun), new StatistikPendudukTransformer(), 'statistik-penduduk');
@@ -185,7 +196,7 @@ class StatistikPendudukController extends BaseController
 
         return $respons;
     }
-    
+
     /**
      * Ringkasan penduduk per desa untuk satu tahun: total, laki-laki, dan perempuan.
      *
@@ -249,14 +260,14 @@ class StatistikPendudukController extends BaseController
         $params = $request->only(['page', 'filter', 'search', 'sort', 'order', 'include']);
         $cacheKey = $this->getCacheKey('listYear', $params);
         return Cache::remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
-            return response()->json([                
-                "data" => [
+            return response()->json([
+                'data' => [
                     [
-                        "type" => "tahun",                        
-                        "attributes" => [
+                        'type' => 'tahun',
+                        'attributes' => [
                             $this->repository->yearsList()
                         ]
-                    ]                    
+                    ]
                 ]
             ]);
         });

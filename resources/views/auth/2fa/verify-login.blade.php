@@ -146,7 +146,7 @@
 
     <script src="{{ asset('/bower_components/jquery/dist/jquery.min.js') }}"></script>
     <script src="{{ asset('/bower_components/bootstrap/dist/js/bootstrap.min.js') }}"></script>
-    <script src="{{ asset('/js/modal-helper.js') }}"></script>
+    @vite(['resources/js/modal-helper.js'])
     <script>
         $(document).ready(function() {
             var expiryMinutes = {{ config('otp.expiry_minutes', 5) }};

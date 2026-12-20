@@ -14,6 +14,7 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 
 1. [#1843](https://github.com/OpenSID/OpenDK/issues/1843) Penyesuaian perbaikan Dependabot Alert.
 2. [#1858](https://github.com/OpenSID/OpenDK/issues/1858) Refactor: ganti $request->get() dengan $request->input().
+3. [#1880](https://github.com/OpenSID/OpenDK/issues/1880) Aset first-party (admin dan tema publik) tanpa fingerprint, di-cache 30 hari; tanpa langkah build aset.
 
 #### KEAMANAN
 

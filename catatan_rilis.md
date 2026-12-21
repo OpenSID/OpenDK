@@ -6,6 +6,7 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 #### FITUR
 
 1. [#1878](https://github.com/OpenSID/OpenDK/issues/1878) feat(tema): pengaturan tema lewat config.json.
+2. [#1883](https://github.com/OpenSID/OpenDK/issues/1883) Identitas versi build (commit, waktu build, versi aset) di Info Sistem dan diagnosis cache untuk admin.
 
 #### BUG
 

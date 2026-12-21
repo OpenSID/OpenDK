@@ -32,12 +32,12 @@
 namespace App\Http\Controllers\Api\Frontend;
 
 use App\Repositories\KategoriApiRepository;
+use App\Services\CacheService;
 use App\Transformers\KategoriTransformer;
 use App\Http\Requests\Api\Frontend\StoreCommentRequest;
 use App\Transformers\ArtikelKategoriTransformer;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Cache;
 use Spatie\Fractal\Fractal;
 
 /**
@@ -188,8 +188,8 @@ class KategoriController extends BaseController
         $params = $request->only(['page', 'per_page', 'filter', 'fields', 'search', 'sort', 'order', 'include']);
         $cacheKey = $this->getCacheKey('index', $params);
 
-        return Cache::remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
+        return app(CacheService::class)->remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
             return $this->fractal($this->kategoriApiRepository->data(), new ArtikelKategoriTransformer(), 'kategori');
-        });
+        }, $this->prefix, 'kategori');
     }            
 }

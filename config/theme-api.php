@@ -151,6 +151,54 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | FAQ, Kategori, dan Statistik Penduduk API Settings
+    |--------------------------------------------------------------------------
+    */
+    'faq' => [
+        'cache_prefix' => env('FAQ_API_CACHE_PREFIX', 'faq:api'),
+    ],
+
+    'kategori' => [
+        'cache_prefix' => env('KATEGORI_API_CACHE_PREFIX', 'kategori:api'),
+    ],
+
+    'statistikPenduduk' => [
+        'cache_prefix' => env('STATISTIK_PENDUDUK_API_CACHE_PREFIX', 'statistikPenduduk:api'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Invalidasi Cache API
+    |--------------------------------------------------------------------------
+    |
+    | Model => prefix cache API (dan kunci cache lain) yang harus dibersihkan
+    | saat data model berubah. Dipakai ApiCacheObserver (event Eloquent) dan
+    | ApiCacheInvalidator (jalur tulis massal seperti sinkronisasi/impor).
+    | Model yang sudah punya listener/observer sendiri (artikel, album, galeri,
+    | potensi, prosedur, regulasi, form dokumen, profil, website) tidak dicantumkan.
+    |
+    */
+    'invalidasi' => [
+        App\Models\Faq::class => [
+            'prefix' => ['faq'],
+        ],
+        // Respons artikel memuat data kategori.
+        App\Models\ArtikelKategori::class => [
+            'prefix' => ['kategori', 'artikel'],
+        ],
+        // Profil memuat daftar desa; statistik penduduk dihitung per desa.
+        App\Models\DataDesa::class => [
+            'prefix' => ['desa', 'statistikPenduduk', 'profil'],
+        ],
+        // Tahun awal statistik (yearList:lokal) dihitung dari data penduduk.
+        App\Models\Penduduk::class => [
+            'prefix' => ['statistikPenduduk'],
+            'kunci' => ['yearList:lokal'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Theme and Endpoint Settings
     |--------------------------------------------------------------------------
     */

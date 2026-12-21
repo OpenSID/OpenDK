@@ -273,3 +273,18 @@ it('handles errors when removing cache by key', function () {
     
     expect($result)->toBeFalse();
 });
+it('mencatat ulang kunci yang di-cache lagi setelah dihapus dalam proses yang sama (#1882)', function (string $cara) {
+    CacheKey::query()->delete();
+    $service = new CacheService();
+    $service->put('faq:api:index', 'lama', 3600, 'faq:api', 'faq');
+
+    match ($cara) {
+        'prefix' => $service->removeCachePrefix('faq:api'),
+        'group' => $service->removeCacheByGroup('faq'),
+        'key' => $service->removeCacheByKey('faq:api:index'),
+    };
+
+    $service->put('faq:api:index', 'baru', 3600, 'faq:api', 'faq');
+
+    expect(CacheKey::where('key', 'faq:api:index')->exists())->toBeTrue();
+})->with(['prefix', 'group', 'key']);

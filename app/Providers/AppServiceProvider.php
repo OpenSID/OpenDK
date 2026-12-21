@@ -31,6 +31,7 @@
 
 namespace App\Providers;
 
+use App\Observers\ApiCacheObserver;
 use App\Rules\SafeFileContent;
 use App\Services\ActivityLogService;
 use App\Services\CacheService;
@@ -90,6 +91,11 @@ class AppServiceProvider extends ServiceProvider
 
         Paginator::useBootstrap();
         $this->paginate();
+
+        // Bersihkan cache API frontend saat model di peta theme-api.invalidasi berubah
+        foreach (array_keys(config('theme-api.invalidasi', [])) as $model) {
+            $model::observe(ApiCacheObserver::class);
+        }
 
         if (sudahInstal()) {
             $this->penduduk();

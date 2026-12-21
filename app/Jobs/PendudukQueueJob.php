@@ -32,6 +32,7 @@
 namespace App\Jobs;
 
 use App\Models\Penduduk;
+use App\Services\ApiCacheInvalidator;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -97,6 +98,9 @@ class PendudukQueueJob implements ShouldQueue
                     ->delete();
             }
         });
+
+        // Hapus lewat query tidak memicu event model, jadi cache statistik dibersihkan di sini.
+        app(ApiCacheInvalidator::class)->bersihkan(Penduduk::class);
 
         // Foto dihapus setelah commit agar tidak hilang bila penghapusan data dibatalkan.
         // basename() mencegah path traversal dari nilai foto kiriman klien.

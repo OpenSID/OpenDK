@@ -34,6 +34,7 @@ namespace App\Imports;
 use App\Models\DataDesa;
 use App\Models\Penduduk;
 use App\Models\TingkatPendidikan;
+use App\Services\ApiCacheInvalidator;
 use Exception;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -146,5 +147,8 @@ class SinkronPenduduk implements ToCollection, WithHeadingRow, WithChunkReading
                 'tamat_diploma_sederajat' => $collection->filter(fn ($value, $key) => $value['pendidikan_dlm_kk'] >= 6)->count(),
             ]
         );
+
+        // updateOrInsert tidak memicu event model, jadi cache statistik dibersihkan di sini (setelah commit).
+        app(ApiCacheInvalidator::class)->bersihkan(Penduduk::class);
     }
 }

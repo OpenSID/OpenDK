@@ -34,6 +34,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfilDesaRequest;
 use App\Models\DataDesa;
+use App\Services\ApiCacheInvalidator;
 
 class ProfilDesaController extends Controller
 {
@@ -58,6 +59,9 @@ class ProfilDesaController extends Controller
             'sebutan_desa' => $request->sebutan_desa,
             'path' => $request->path,
         ]);
+
+        // Update lewat query tidak memicu event model, jadi cache API desa dibersihkan di sini.
+        app(ApiCacheInvalidator::class)->bersihkan(DataDesa::class);
 
         return response()->json([
             'status' => 'success',

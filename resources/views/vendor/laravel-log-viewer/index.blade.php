@@ -26,6 +26,7 @@
                             Sistem</a></li>
                     <li class=" {{ $tab == 'email_smtp' ? 'active' : '' }}"><a data-toggle="tab" href="#email_smtp">Email
                             SMTP</a></li>
+                    <li class=" {{ $tab == 'versi_aplikasi' ? 'active' : '' }}"><a data-toggle="tab" href="#versi_aplikasi">Versi Aplikasi</a></li>
                 @endcan
             </ul>
             <div class="tab-content">
@@ -44,6 +45,9 @@
                     </div>
                     <div id="email_smtp" class="tab-pane fade in {{ $tab == 'email_smtp' ? 'active' : '' }}">
                         @include('vendor.laravel-log-viewer.smtp.index')
+                    </div>
+                    <div id="versi_aplikasi" class="tab-pane fade in {{ $tab == 'versi_aplikasi' ? 'active' : '' }}">
+                        @include('vendor.laravel-log-viewer.versi-aplikasi')
                     </div>
                 @endcan
             </div>

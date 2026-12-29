@@ -32,12 +32,12 @@
 namespace App\Http\Controllers\Api\Frontend;
 
 use App\Repositories\StatistikPendudukApiRepository;
+use App\Services\CacheService;
 use App\Services\StatistikPendudukService;
 use App\Support\StatistikFailureTracker;
 use App\Transformers\StatistikPendudukTransformer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Spatie\Fractal\Fractal;
 
 /**
@@ -177,7 +177,7 @@ class StatistikPendudukController extends BaseController
         $params = $request->only(['page', 'filter', 'search', 'sort', 'order', 'include','desa','tahun']);
         $cacheKey = $this->getCacheKey('index', $params);
 
-        if (($hit = Cache::get($cacheKey)) !== null) {
+        if (($hit = app(CacheService::class)->get($cacheKey)) !== null) {
             return $hit;
         }
 
@@ -192,7 +192,7 @@ class StatistikPendudukController extends BaseController
             return $respons->respond(200, ['X-Statistik-Parsial' => '1']);
         }
 
-        Cache::put($cacheKey, $respons, $this->getCacheDuration());
+        app(CacheService::class)->put($cacheKey, $respons, $this->getCacheDuration(), $this->prefix, 'statistik_penduduk');
 
         return $respons;
     }
@@ -220,7 +220,7 @@ class StatistikPendudukController extends BaseController
         $tahun = (int) $request->input('tahun', date('Y'));
         $cacheKey = $this->getCacheKey('ringkasanDesa', ['tahun' => $tahun]);
 
-        if (($hit = Cache::get($cacheKey)) !== null) {
+        if (($hit = app(CacheService::class)->get($cacheKey)) !== null) {
             return response()->json($hit);
         }
 
@@ -241,7 +241,7 @@ class StatistikPendudukController extends BaseController
             return response()->json($payload, 200, ['X-Statistik-Parsial' => '1']);
         }
 
-        Cache::put($cacheKey, $payload, $this->getCacheDuration());
+        app(CacheService::class)->put($cacheKey, $payload, $this->getCacheDuration(), $this->prefix, 'statistik_penduduk');
 
         return response()->json($payload);
     }
@@ -259,7 +259,7 @@ class StatistikPendudukController extends BaseController
     {
         $params = $request->only(['page', 'filter', 'search', 'sort', 'order', 'include']);
         $cacheKey = $this->getCacheKey('listYear', $params);
-        return Cache::remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
+        return app(CacheService::class)->remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
             return response()->json([
                 'data' => [
                     [
@@ -270,6 +270,6 @@ class StatistikPendudukController extends BaseController
                     ]
                 ]
             ]);
-        });
+        }, $this->prefix, 'statistik_penduduk');
     }
 }

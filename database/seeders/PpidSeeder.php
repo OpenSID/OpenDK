@@ -92,14 +92,18 @@ class PpidSeeder extends Seeder
         ];
 
         foreach ($pengaturan as $data) {
-            PpidPengaturan::updateOrCreate(
+            // Hanya isi bila belum ada (termasuk yang pernah dihapus), agar perubahan admin tidak ditimpa.
+            $pengaturan = PpidPengaturan::withTrashed()->firstOrCreate(
                 ['kunci' => $data['kunci']],
                 [
                     'nilai' => $data['nilai'],
                     'keterangan' => $data['keterangan'],
                 ]
             );
-            PpidPengaturan::forgetCache($data['kunci']);
+
+            if ($pengaturan->wasRecentlyCreated) {
+                PpidPengaturan::forgetCache($data['kunci']);
+            }
         }
 
         $this->command->info('PPID Pengaturan seeded successfully.');
@@ -135,10 +139,8 @@ class PpidSeeder extends Seeder
         ];
 
         foreach ($jenisDokumen as $data) {
-            PpidJenisDokumen::updateOrCreate(
-                ['slug' => $data['slug']],
-                $data
-            );
+            // Hanya isi bila belum ada (termasuk yang pernah dihapus), agar perubahan admin tidak ditimpa.
+            PpidJenisDokumen::withTrashed()->firstOrCreate(['slug' => $data['slug']], $data);
         }
 
         $this->command->info('PPID Jenis Dokumen seeded successfully.');

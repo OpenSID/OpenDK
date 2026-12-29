@@ -39,6 +39,8 @@ class PpidPengaturan extends Model
 {
     use SoftDeletes;
 
+    public const BANNER_DEFAULT = 'default-ppid-banner.jpg';
+
     protected $table = 'das_ppid_pengaturan';
 
     protected $fillable = [
@@ -50,6 +52,47 @@ class PpidPengaturan extends Model
     protected $casts = [
         'nilai' => 'array',
     ];
+
+    /**
+     * Semua pengaturan PPID beserta nilai default bila belum tersimpan.
+     */
+    public static function getAll(): array
+    {
+        return [
+            'banner' => static::getValue('banner', self::BANNER_DEFAULT),
+            'memperoleh_informasi' => static::getValue('memperoleh_informasi', [
+                'Mengambil informasi di kantor desa (hardcopy)',
+                'Dikirim melalui email',
+                'Melalui Whatsapp pengguna (Softcopy)',
+            ]),
+            'alasan_keberatan' => static::getValue('alasan_keberatan', [
+                'Permohonan Informasi ditolak',
+                'Informasi berkala tidak tersedia',
+                'Permintaan informasi ditanggapi tidak sebagaimana yang diminta',
+                'Permintaan informasi tidak dipenuhi',
+                'Biaya yang dikenakan tidak wajar',
+                'Informasi disampaikan melebihi jangka waktu yang ditentukan',
+            ]),
+            'salinan_informasi' => static::getValue('salinan_informasi', [
+                'Mengambil Langsung',
+                'Email',
+                'Faksimili',
+                'Kurir',
+                'Pos',
+            ]),
+        ];
+    }
+
+    /**
+     * Simpan seluruh pengaturan dari form. Opsi yang tidak dikirim disimpan sebagai daftar kosong.
+     */
+    public static function saveAll(array $input): void
+    {
+        static::setValue('banner', $input['banner'] ?? self::BANNER_DEFAULT, 'Banner PPID');
+        static::setValue('memperoleh_informasi', $input['memperoleh_informasi'] ?? [], 'Opsi memperoleh informasi');
+        static::setValue('alasan_keberatan', $input['alasan_keberatan'] ?? [], 'Opsi pemohonan keberatan');
+        static::setValue('salinan_informasi', $input['salinan_informasi'] ?? [], 'Opsi salinan informasi');
+    }
 
     /**
      * Get value by key.

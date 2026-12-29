@@ -39,7 +39,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
 class PpidJenisDokumenController extends Controller
@@ -102,18 +101,7 @@ class PpidJenisDokumenController extends Controller
     public function store(PpidJenisDokumenRequest $request): RedirectResponse
     {
         try {
-            $input = $request->validated();
-
-            // Generate slug from nama if not provided
-            if (empty($input['slug'])) {
-                $input['slug'] = Str::slug($input['nama']);
-            }
-
-            // Get the highest urutan and add 1
-            $maxUrutan = PpidJenisDokumen::max('urutan') ?? 0;
-            $input['urutan'] = $input['urutan'] ?? ($maxUrutan + 1);
-
-            PpidJenisDokumen::create($input);
+            PpidJenisDokumen::createFromInput($request->validated());
 
             return redirect()->route('ppid.jenis-dokumen.index')
                 ->with('success', 'Jenis dokumen PPID berhasil ditambahkan!');
@@ -145,14 +133,7 @@ class PpidJenisDokumenController extends Controller
     public function update(PpidJenisDokumenRequest $request, PpidJenisDokumen $jenis_dokumen): RedirectResponse
     {
         try {
-            $input = $request->validated();
-
-            // Prevent editing slug for locked records
-            if ($jenis_dokumen->is_kunci) {
-                unset($input['slug']);
-            }
-
-            $jenis_dokumen->update($input);
+            $jenis_dokumen->updateFromInput($request->validated());
 
             return redirect()->route('ppid.jenis-dokumen.index')
                 ->with('success', 'Jenis dokumen PPID berhasil diubah!');
@@ -167,8 +148,7 @@ class PpidJenisDokumenController extends Controller
     public function destroy(PpidJenisDokumen $jenis_dokumen): RedirectResponse
     {
         try {
-            // Prevent deleting locked records
-            if ($jenis_dokumen->is_kunci) {
+            if (! $jenis_dokumen->isDeletable()) {
                 return redirect()->route('ppid.jenis-dokumen.index')
                     ->with('error', 'Jenis dokumen ini terkunci dan tidak dapat dihapus!');
             }
@@ -188,9 +168,7 @@ class PpidJenisDokumenController extends Controller
     public function toggleKunci(PpidJenisDokumen $jenis_dokumen): RedirectResponse
     {
         try {
-            $jenis_dokumen->update([
-                'is_kunci' => ! $jenis_dokumen->is_kunci,
-            ]);
+            $jenis_dokumen->toggleKunci();
 
             return redirect()->route('ppid.jenis-dokumen.index')
                 ->with('success', 'Status kunci berhasil diubah!');

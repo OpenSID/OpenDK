@@ -34,6 +34,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PpidJenisDokumen extends Model
 {
@@ -56,6 +57,48 @@ class PpidJenisDokumen extends Model
     public function dokumen()
     {
         return $this->hasMany(PpidDokumen::class, 'jenis_dokumen_id');
+    }
+
+    /**
+     * Buat jenis dokumen baru. Slug dibuat dari nama bila kosong; urutan default di akhir daftar.
+     */
+    public static function createFromInput(array $input): self
+    {
+        if (empty($input['slug'])) {
+            $input['slug'] = Str::slug($input['nama']);
+        }
+
+        $input['urutan'] = $input['urutan'] ?? ((int) static::max('urutan') + 1);
+
+        return static::create($input);
+    }
+
+    /**
+     * Perbarui jenis dokumen. Slug tidak dapat diubah saat jenis dikunci.
+     */
+    public function updateFromInput(array $input): bool
+    {
+        if ($this->is_kunci) {
+            unset($input['slug']);
+        }
+
+        return $this->update($input);
+    }
+
+    /**
+     * Jenis yang dikunci tidak dapat dihapus.
+     */
+    public function isDeletable(): bool
+    {
+        return ! $this->is_kunci;
+    }
+
+    /**
+     * Balik status kunci.
+     */
+    public function toggleKunci(): bool
+    {
+        return $this->update(['is_kunci' => ! $this->is_kunci]);
     }
 
     /**

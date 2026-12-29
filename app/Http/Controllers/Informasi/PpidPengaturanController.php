@@ -43,30 +43,7 @@ class PpidPengaturanController extends Controller
     {
         $page_title = 'Pengaturan PPID';
         $page_description = 'Kelola pengaturan PPID';
-
-        $pengaturan = [
-            'banner' => PpidPengaturan::getValue('banner', 'default-ppid-banner.jpg'),
-            'memperoleh_informasi' => PpidPengaturan::getValue('memperoleh_informasi', [
-                'Mengambil informasi di kantor desa (hardcopy)',
-                'Dikirim melalui email',
-                'Melalui Whatsapp pengguna (Softcopy)',
-            ]),
-            'alasan_keberatan' => PpidPengaturan::getValue('alasan_keberatan', [
-                'Permohonan Informasi ditolak',
-                'Informasi berkala tidak tersedia',
-                'Permintaan informasi ditanggapi tidak sebagaimana yang diminta',
-                'Permintaan informasi tidak dipenuhi',
-                'Biaya yang dikenakan tidak wajar',
-                'Informasi disampaikan melebihi jangka waktu yang ditentukan',
-            ]),
-            'salinan_informasi' => PpidPengaturan::getValue('salinan_informasi', [
-                'Mengambil Langsung',
-                'Email',
-                'Faksimili',
-                'Kurir',
-                'Pos',
-            ]),
-        ];
+        $pengaturan = PpidPengaturan::getAll();
 
         return view('ppid.pengaturan.index', compact('page_title', 'page_description', 'pengaturan'));
     }
@@ -74,12 +51,7 @@ class PpidPengaturanController extends Controller
     public function update(PpidPengaturanRequest $request): RedirectResponse
     {
         try {
-            $input = $request->validated();
-
-            PpidPengaturan::setValue('banner', $input['banner'] ?? 'default-ppid-banner.jpg', 'Banner PPID');
-            PpidPengaturan::setValue('memperoleh_informasi', $input['memperoleh_informasi'] ?? [], 'Opsi memperoleh informasi');
-            PpidPengaturan::setValue('alasan_keberatan', $input['alasan_keberatan'] ?? [], 'Opsi pemohonan keberatan');
-            PpidPengaturan::setValue('salinan_informasi', $input['salinan_informasi'] ?? [], 'Opsi salinan informasi');
+            PpidPengaturan::saveAll($request->validated());
 
             return redirect()->route('ppid.pengaturan.index')
                 ->with('success', 'Pengaturan PPID berhasil diperbarui!');

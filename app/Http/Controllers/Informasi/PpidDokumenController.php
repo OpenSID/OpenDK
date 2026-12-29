@@ -38,7 +38,7 @@ use App\Http\Requests\PpidDokumenRequest;
 use App\Models\PpidDokumen;
 use App\Models\PpidJenisDokumen;
 use App\Services\PpidDokumenFileService;
-use App\Traits\HandlesFileUpload;
+use App\Services\PpidDokumenService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -48,8 +48,6 @@ use Yajra\DataTables\Facades\DataTables;
 
 class PpidDokumenController extends Controller
 {
-    use HandlesFileUpload;
-
     /** Field yang boleh diisi dari form; field lain di request diabaikan. */
     private const FIELDS = [
         'judul',
@@ -62,7 +60,11 @@ class PpidDokumenController extends Controller
         'tanggal_publikasi',
     ];
 
-    public function __construct(private PpidDokumenFileService $files) {}
+    public function __construct(
+        private PpidDokumenService $dokumen,
+        private PpidDokumenFileService $files,
+    ) {
+    }
 
     public function index(): View
     {
@@ -145,16 +147,7 @@ class PpidDokumenController extends Controller
     public function store(PpidDokumenRequest $request): RedirectResponse
     {
         try {
-            $input = $request->safe()->only(self::FIELDS);
-
-            if ($input['tipe_dokumen'] === PpidTipeDokumenEnum::File) {
-                $this->handleFileUpload($request, $input, 'file_path', PpidDokumenFileService::DIRECTORY);
-                $input['url'] = null;
-            } else {
-                $input['file_path'] = null;
-            }
-
-            PpidDokumen::create($input);
+            $this->dokumen->create($request->safe()->only(self::FIELDS), $request);
 
             return redirect()->route('ppid.dokumen.index')
                 ->with('success', 'Dokumen PPID berhasil ditambahkan!');
@@ -195,34 +188,7 @@ class PpidDokumenController extends Controller
     public function update(PpidDokumenRequest $request, PpidDokumen $dokumen): RedirectResponse
     {
         try {
-            $input = $request->safe()->only(self::FIELDS);
-
-            // Tipe URL: hapus berkas lama (bila ada) dan pastikan file_path kosong.
-            if ($input['tipe_dokumen'] === PpidTipeDokumenEnum::Url) {
-                if ($dokumen->tipe_dokumen === PpidTipeDokumenEnum::File) {
-                    $this->files->delete($dokumen->file_path);
-                }
-                $input['file_path'] = null;
-            }
-
-            // Pindah dari URL ke FILE: kosongkan url.
-            if ($dokumen->tipe_dokumen === PpidTipeDokumenEnum::Url && $input['tipe_dokumen'] === PpidTipeDokumenEnum::File) {
-                $input['url'] = null;
-            }
-
-            if ($input['tipe_dokumen'] === PpidTipeDokumenEnum::File) {
-                if ($request->hasFile('file_path')) {
-                    // Ganti berkas: hapus yang lama sebelum mengunggah yang baru.
-                    $this->files->delete($dokumen->file_path);
-                    $this->handleFileUpload($request, $input, 'file_path', PpidDokumenFileService::DIRECTORY);
-                    $input['url'] = null;
-                } elseif (! empty($dokumen->file_path)) {
-                    // Tanpa berkas baru, pertahankan berkas yang ada.
-                    $input['file_path'] = $dokumen->file_path;
-                }
-            }
-
-            $dokumen->update($input);
+            $this->dokumen->update($dokumen, $request->safe()->only(self::FIELDS), $request);
 
             return redirect()->route('ppid.dokumen.index')
                 ->with('success', 'Dokumen PPID berhasil diubah!');

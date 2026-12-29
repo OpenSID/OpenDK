@@ -30,7 +30,9 @@ use App\Models\PpidJenisDokumen;
 use App\Models\PpidPengaturan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Tests\TestCase;
 
@@ -201,6 +203,59 @@ class PpidReviewRemainingFixesTest extends TestCase
 
         expect($dokumen->file_path)->toStartWith('storage/ppid/dokumen/');
         $this->get(route('ppid.dokumen.download', $dokumen))->assertOk();
+    }
+
+    public function test_store_jenis_dokumen_tanpa_urutan_mendapat_urutan_berikutnya(): void
+    {
+        $this->makeJenis(['urutan' => 7]);
+
+        $this->post(route('ppid.jenis-dokumen.store'), [
+            'nama' => 'Jenis baru',
+            'slug' => 'jenis-baru-'.uniqid(),
+            'status' => PpidStatusEnum::Aktif,
+        ])->assertRedirect();
+
+        $baru = PpidJenisDokumen::where('nama', 'Jenis baru')->firstOrFail();
+        expect($baru->urutan)->toBe(8);
+    }
+
+    public function test_update_dokumen_file_mengganti_berkas_lama(): void
+    {
+        $dir = storage_path('app/public/ppid/dokumen');
+        File::ensureDirectoryExists($dir);
+        $lama = $dir.'/lama-'.uniqid().'.pdf';
+        File::put($lama, '%PDF lama');
+        $this->createdFiles[] = $lama;
+
+        $dokumen = PpidDokumen::create([
+            'judul' => 'Ganti berkas',
+            'jenis_dokumen_id' => $this->makeJenis()->id,
+            'tipe_dokumen' => PpidTipeDokumenEnum::File,
+            'file_path' => 'storage/ppid/dokumen/'.basename($lama),
+            'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => now()->toDateString(),
+        ]);
+
+        $tmp = storage_path('framework/testing/'.uniqid().'.pdf');
+        File::ensureDirectoryExists(dirname($tmp));
+        File::put($tmp, "%PDF-1.4\n%baru\n");
+        $this->createdFiles[] = $tmp;
+        $baru = new UploadedFile($tmp, 'baru.pdf', 'application/pdf', null, true);
+
+        $this->put(route('ppid.dokumen.update', $dokumen), [
+            'judul' => 'Ganti berkas',
+            'jenis_dokumen_id' => $dokumen->jenis_dokumen_id,
+            'tipe_dokumen' => PpidTipeDokumenEnum::File,
+            'file_path' => $baru,
+            'status' => PpidStatusEnum::Terbit,
+        ])->assertRedirect();
+
+        $fresh = $dokumen->fresh();
+        $this->createdFiles[] = storage_path('app/public/'.Str::after($fresh->file_path, 'storage/'));
+
+        expect($fresh->file_path)->toStartWith('storage/ppid/dokumen/')
+            ->and($fresh->file_path)->not->toBe('storage/ppid/dokumen/'.basename($lama))
+            ->and(File::exists($lama))->toBeFalse();
     }
 
     public function test_getvalue_memakai_cache_dan_cache_dibersihkan_saat_setvalue(): void

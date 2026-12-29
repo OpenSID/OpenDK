@@ -38,14 +38,20 @@ use App\Http\Requests\PpidDokumenRequest;
 use App\Models\PpidDokumen;
 use App\Models\PpidJenisDokumen;
 use App\Traits\HandlesFileUpload;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class PpidDokumenController extends Controller
 {
     use HandlesFileUpload;
 
-    public function index()
+    public function index(): View
     {
         $page_title = 'Dokumen PPID';
         $page_description = 'Daftar Dokumen PPID';
@@ -54,7 +60,7 @@ class PpidDokumenController extends Controller
         return view('ppid.dokumen.index', compact('page_title', 'page_description', 'jenis_dokumen'));
     }
 
-    public function getData(Request $request)
+    public function getData(Request $request): JsonResponse
     {
         $query = PpidDokumen::with('jenisDokumen');
 
@@ -107,7 +113,7 @@ class PpidDokumenController extends Controller
             ->make(true);
     }
 
-    public function create()
+    public function create(): View
     {
         $page_title = 'Dokumen PPID';
         $page_description = 'Tambah Dokumen PPID';
@@ -124,7 +130,7 @@ class PpidDokumenController extends Controller
         ));
     }
 
-    public function store(PpidDokumenRequest $request)
+    public function store(PpidDokumenRequest $request): RedirectResponse
     {
         try {
             $input = $request->validated();
@@ -149,7 +155,7 @@ class PpidDokumenController extends Controller
         }
     }
 
-    public function show(PpidDokumen $dokumen)
+    public function show(PpidDokumen $dokumen): View
     {
         $page_title = 'Dokumen PPID';
         $page_description = 'Detail Dokumen PPID';
@@ -157,7 +163,7 @@ class PpidDokumenController extends Controller
         return view('ppid.dokumen.show', compact('page_title', 'page_description', 'dokumen'));
     }
 
-    public function edit(PpidDokumen $dokumen)
+    public function edit(PpidDokumen $dokumen): View
     {
         $page_title = 'Dokumen PPID';
         $page_description = 'Ubah Dokumen PPID';
@@ -175,16 +181,14 @@ class PpidDokumenController extends Controller
         ));
     }
 
-    public function update(PpidDokumenRequest $request, PpidDokumen $dokumen)
+    public function update(PpidDokumenRequest $request, PpidDokumen $dokumen): RedirectResponse
     {
         try {
             $input = $request->validated();
 
             // BUG-001: Cleanup old file when switching from FILE to URL
             if ($dokumen->tipe_dokumen === PpidTipeDokumenEnum::File && $input['tipe_dokumen'] === PpidTipeDokumenEnum::Url) {
-                if (! empty($dokumen->file_path) && file_exists(public_path($dokumen->file_path))) {
-                    unlink(public_path($dokumen->file_path));
-                }
+                $this->deleteStoredFile($dokumen->file_path);
                 $input['file_path'] = null;
             }
 
@@ -197,9 +201,7 @@ class PpidDokumenController extends Controller
             if ($input['tipe_dokumen'] === PpidTipeDokumenEnum::File) {
                 if ($request->hasFile('file_path')) {
                     // Delete old file before uploading new one
-                    if (! empty($dokumen->file_path) && file_exists(public_path($dokumen->file_path))) {
-                        unlink(public_path($dokumen->file_path));
-                    }
+                    $this->deleteStoredFile($dokumen->file_path);
                     $this->handleFileUpload($request, $input, 'file_path', 'ppid/dokumen');
                     $input['url'] = null;
                 }
@@ -221,7 +223,7 @@ class PpidDokumenController extends Controller
         }
     }
 
-    public function destroy(PpidDokumen $dokumen)
+    public function destroy(PpidDokumen $dokumen): RedirectResponse
     {
         try {
             $dokumen->delete();
@@ -239,45 +241,35 @@ class PpidDokumenController extends Controller
     /**
      * Download file dokumen PPID.
      *
-     * BUG-003: Validate tipe dokumen must be FILE
-     * BUG-004: Path traversal protection with file exists check
-     *
-     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse|\Illuminate\Http\RedirectResponse
+     * File disimpan di storage/app/public/ppid/dokumen dan path di database berbentuk
+     * "storage/ppid/dokumen/{nama}". Path diselesaikan langsung ke disk storage (tanpa
+     * bergantung pada symlink public/storage) dan harus tetap berada di dalam direktori dokumen PPID.
      */
-    public function download(PpidDokumen $dokumen)
+    public function download(PpidDokumen $dokumen): BinaryFileResponse|RedirectResponse
     {
         try {
-            // BUG-003: Validate tipe dokumen harus FILE
             if ($dokumen->tipe_dokumen !== PpidTipeDokumenEnum::File) {
                 return back()->with('error', 'Dokumen ini bukan tipe file.');
             }
 
-            // Validate file_path tidak kosong
             if (empty($dokumen->file_path)) {
                 return back()->with('error', 'File tidak ditemukan.');
             }
 
-            // BUG-004: Path traversal protection - validate file path
-            $filePath = public_path($dokumen->file_path);
+            $filePath = $this->resolveStoredFile($dokumen->file_path);
 
-            // Validate file ada di dalam storage yang diizinkan
-            $realPath = realpath($filePath);
-            $storagePath = realpath(storage_path('app/public'));
-
-            if ($realPath === false || strpos($realPath, $storagePath) !== 0) {
-                report(new \Exception("PPID Dokumen path traversal attempt: {$dokumen->file_path}"));
+            if ($filePath === null) {
+                report(new \Exception("PPID Dokumen path tidak valid: {$dokumen->file_path}"));
 
                 return back()->with('error', 'File tidak valid.');
             }
 
-            // Validate file exists
-            if (! file_exists($filePath)) {
+            if (! is_file($filePath)) {
                 report(new \Exception("PPID Dokumen file not found: {$filePath}"));
 
                 return back()->with('error', 'File tidak ditemukan atau telah dihapus.');
             }
 
-            // Validate file readable
             if (! is_readable($filePath)) {
                 report(new \Exception("PPID Dokumen file not readable: {$filePath}"));
 
@@ -289,6 +281,44 @@ class PpidDokumenController extends Controller
             report($e);
 
             return back()->with('error', 'Terjadi kesalahan saat mengunduh file.');
+        }
+    }
+
+    /**
+     * Ubah path tersimpan ("storage/ppid/dokumen/x.pdf") menjadi path absolut di disk storage.
+     * Mengembalikan null jika path berada di luar direktori dokumen PPID.
+     */
+    protected function resolveStoredFile(string $filePath): ?string
+    {
+        if (! Str::startsWith($filePath, 'storage/')) {
+            return null;
+        }
+
+        $baseDirectory = realpath(storage_path('app/public/ppid/dokumen'));
+        if ($baseDirectory === false) {
+            return null;
+        }
+
+        $candidate = realpath(storage_path('app/public/'.Str::after($filePath, 'storage/')));
+        if ($candidate === false || ! Str::startsWith($candidate, $baseDirectory.DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * Hapus file fisik dokumen lama bila ada dan berada di direktori dokumen PPID.
+     */
+    protected function deleteStoredFile(?string $filePath): void
+    {
+        if (empty($filePath)) {
+            return;
+        }
+
+        $resolved = $this->resolveStoredFile($filePath);
+        if ($resolved !== null && File::exists($resolved)) {
+            File::delete($resolved);
         }
     }
 }

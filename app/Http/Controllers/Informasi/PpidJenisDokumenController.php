@@ -35,7 +35,9 @@ use App\Enums\PpidStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PpidJenisDokumenRequest;
 use App\Models\PpidJenisDokumen;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -51,7 +53,7 @@ class PpidJenisDokumenController extends Controller
 
     public function getData(Request $request)
     {
-        $query = PpidJenisDokumen::query();
+        $query = PpidJenisDokumen::withCount('dokumen');
 
         return DataTables::of($query)
             ->addColumn('aksi', function ($row) {
@@ -74,7 +76,7 @@ class PpidJenisDokumenController extends Controller
                 return '<span class="drag-handle" data-id="'.$row->id.'"><i class="fa fa-bars"></i> '.$row->urutan.'</span>';
             })
             ->addColumn('jumlah_dokumen', function ($row) {
-                return $row->dokumen()->count();
+                return $row->dokumen_count;
             })
             ->filterColumn('status', function ($query, $keyword) {
                 if (strtolower($keyword) === 'aktif') {
@@ -198,14 +200,16 @@ class PpidJenisDokumenController extends Controller
         }
     }
 
-    public function reorder(Request $request)
+    public function reorder(Request $request): JsonResponse
     {
         try {
             $orders = $request->input('order', []);
 
-            foreach ($orders as $index => $id) {
-                PpidJenisDokumen::where('id', $id)->update(['urutan' => $index + 1]);
-            }
+            DB::transaction(function () use ($orders) {
+                foreach ($orders as $index => $id) {
+                    PpidJenisDokumen::where('id', $id)->update(['urutan' => $index + 1]);
+                }
+            });
 
             return response()->json(['success' => true]);
         } catch (\Exception $e) {

@@ -59,34 +59,34 @@ class PpidSeeder extends Seeder
             ],
             [
                 'kunci' => 'memperoleh_informasi',
-                'nilai' => json_encode([
+                'nilai' => [
                     'Mengambil informasi di kantor desa (hardcopy)',
                     'Dikirim melalui email',
                     'Melalui Whatsapp pengguna (Softcopy)',
-                ]),
+                ],
                 'keterangan' => 'Opsi memperoleh informasi',
             ],
             [
                 'kunci' => 'alasan_keberatan',
-                'nilai' => json_encode([
+                'nilai' => [
                     'Permohonan Informasi ditolak',
                     'Informasi berkala tidak tersedia',
                     'Permintaan informasi ditanggapi tidak sebagaimana yang diminta',
                     'Permintaan informasi tidak dipenuhi',
                     'Biaya yang dikenakan tidak wajar',
                     'Informasi disampaikan melebihi jangka waktu yang ditentukan',
-                ]),
+                ],
                 'keterangan' => 'Opsi pemohonan keberatan',
             ],
             [
                 'kunci' => 'salinan_informasi',
-                'nilai' => json_encode([
+                'nilai' => [
                     'Mengambil Langsung',
                     'Email',
                     'Faksimili',
                     'Kurir',
                     'Pos',
-                ]),
+                ],
                 'keterangan' => 'Opsi salinan informasi',
             ],
         ];

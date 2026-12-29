@@ -33,6 +33,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class PpidJenisDokumen extends Model
 {
@@ -55,6 +56,18 @@ class PpidJenisDokumen extends Model
     public function dokumen()
     {
         return $this->hasMany(PpidDokumen::class, 'jenis_dokumen_id');
+    }
+
+    /**
+     * Atur ulang urutan jenis dokumen sesuai urutan id yang diterima (mulai dari 1), dalam satu transaksi.
+     */
+    public static function reorder(array $ids): void
+    {
+        DB::transaction(function () use ($ids) {
+            foreach (array_values($ids) as $index => $id) {
+                static::where('id', $id)->update(['urutan' => $index + 1]);
+            }
+        });
     }
 
     public function scopeAktif($query)

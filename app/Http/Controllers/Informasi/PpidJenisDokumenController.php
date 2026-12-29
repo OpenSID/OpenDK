@@ -35,15 +35,16 @@ use App\Enums\PpidStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PpidJenisDokumenRequest;
 use App\Models\PpidJenisDokumen;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
 class PpidJenisDokumenController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $page_title = 'Jenis Dokumen PPID';
         $page_description = 'Daftar Jenis Dokumen PPID';
@@ -51,7 +52,7 @@ class PpidJenisDokumenController extends Controller
         return view('ppid.jenis-dokumen.index', compact('page_title', 'page_description'));
     }
 
-    public function getData(Request $request)
+    public function getData(Request $request): JsonResponse
     {
         $query = PpidJenisDokumen::withCount('dokumen');
 
@@ -89,7 +90,7 @@ class PpidJenisDokumenController extends Controller
             ->make(true);
     }
 
-    public function create()
+    public function create(): View
     {
         $page_title = 'Jenis Dokumen PPID';
         $page_description = 'Tambah Jenis Dokumen PPID';
@@ -98,7 +99,7 @@ class PpidJenisDokumenController extends Controller
         return view('ppid.jenis-dokumen.create', compact('page_title', 'page_description', 'status_options'));
     }
 
-    public function store(PpidJenisDokumenRequest $request)
+    public function store(PpidJenisDokumenRequest $request): RedirectResponse
     {
         try {
             $input = $request->validated();
@@ -124,7 +125,7 @@ class PpidJenisDokumenController extends Controller
         }
     }
 
-    public function show(PpidJenisDokumen $jenis_dokumen)
+    public function show(PpidJenisDokumen $jenis_dokumen): View
     {
         $page_title = 'Jenis Dokumen PPID';
         $page_description = 'Detail Jenis Dokumen PPID';
@@ -132,7 +133,7 @@ class PpidJenisDokumenController extends Controller
         return view('ppid.jenis-dokumen.show', compact('page_title', 'page_description', 'jenis_dokumen'));
     }
 
-    public function edit(PpidJenisDokumen $jenis_dokumen)
+    public function edit(PpidJenisDokumen $jenis_dokumen): View
     {
         $page_title = 'Jenis Dokumen PPID';
         $page_description = 'Ubah Jenis Dokumen PPID';
@@ -141,7 +142,7 @@ class PpidJenisDokumenController extends Controller
         return view('ppid.jenis-dokumen.edit', compact('page_title', 'page_description', 'jenis_dokumen', 'status_options'));
     }
 
-    public function update(PpidJenisDokumenRequest $request, PpidJenisDokumen $jenis_dokumen)
+    public function update(PpidJenisDokumenRequest $request, PpidJenisDokumen $jenis_dokumen): RedirectResponse
     {
         try {
             $input = $request->validated();
@@ -163,7 +164,7 @@ class PpidJenisDokumenController extends Controller
         }
     }
 
-    public function destroy(PpidJenisDokumen $jenis_dokumen)
+    public function destroy(PpidJenisDokumen $jenis_dokumen): RedirectResponse
     {
         try {
             // Prevent deleting locked records
@@ -184,7 +185,7 @@ class PpidJenisDokumenController extends Controller
         }
     }
 
-    public function toggleKunci(PpidJenisDokumen $jenis_dokumen)
+    public function toggleKunci(PpidJenisDokumen $jenis_dokumen): RedirectResponse
     {
         try {
             $jenis_dokumen->update([
@@ -203,13 +204,7 @@ class PpidJenisDokumenController extends Controller
     public function reorder(Request $request): JsonResponse
     {
         try {
-            $orders = $request->input('order', []);
-
-            DB::transaction(function () use ($orders) {
-                foreach ($orders as $index => $id) {
-                    PpidJenisDokumen::where('id', $id)->update(['urutan' => $index + 1]);
-                }
-            });
+            PpidJenisDokumen::reorder((array) $request->input('order', []));
 
             return response()->json(['success' => true]);
         } catch (\Exception $e) {

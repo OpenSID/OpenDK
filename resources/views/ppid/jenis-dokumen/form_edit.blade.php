@@ -28,7 +28,7 @@
         {!! html()->number('urutan', old('urutan', $jenis_dokumen->urutan))
         ->class('form-control')
         ->placeholder('Urutan')
-        ->min(0) !!}
+        ->attribute('min', 0) !!}
     </div>
 </div>
 

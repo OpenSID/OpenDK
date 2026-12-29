@@ -24,7 +24,7 @@
         {!! html()->number('urutan', old('urutan'))
         ->class('form-control')
         ->placeholder('Urutan')
-        ->min(0) !!}
+        ->attribute('min', 0) !!}
     </div>
 </div>
 

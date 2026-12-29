@@ -34,10 +34,12 @@ namespace App\Http\Controllers\Informasi;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PpidPengaturanRequest;
 use App\Models\PpidPengaturan;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class PpidPengaturanController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $page_title = 'Pengaturan PPID';
         $page_description = 'Kelola pengaturan PPID';
@@ -69,7 +71,7 @@ class PpidPengaturanController extends Controller
         return view('ppid.pengaturan.index', compact('page_title', 'page_description', 'pengaturan'));
     }
 
-    public function update(PpidPengaturanRequest $request)
+    public function update(PpidPengaturanRequest $request): RedirectResponse
     {
         try {
             $input = $request->validated();

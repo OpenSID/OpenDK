@@ -37,19 +37,32 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\PpidDokumenRequest;
 use App\Models\PpidDokumen;
 use App\Models\PpidJenisDokumen;
+use App\Services\PpidDokumenFileService;
 use App\Traits\HandlesFileUpload;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class PpidDokumenController extends Controller
 {
     use HandlesFileUpload;
+
+    /** Field yang boleh diisi dari form; field lain di request diabaikan. */
+    private const FIELDS = [
+        'judul',
+        'jenis_dokumen_id',
+        'tipe_dokumen',
+        'file_path',
+        'url',
+        'ringkasan',
+        'status',
+        'tanggal_publikasi',
+    ];
+
+    public function __construct(private PpidDokumenFileService $files) {}
 
     public function index(): View
     {
@@ -64,7 +77,6 @@ class PpidDokumenController extends Controller
     {
         $query = PpidDokumen::with('jenisDokumen');
 
-        // Filters
         if ($request->filled('jenis_dokumen_id')) {
             $query->where('jenis_dokumen_id', $request->jenis_dokumen_id);
         }
@@ -133,11 +145,10 @@ class PpidDokumenController extends Controller
     public function store(PpidDokumenRequest $request): RedirectResponse
     {
         try {
-            $input = $request->validated();
+            $input = $request->safe()->only(self::FIELDS);
 
-            // Handle file upload if tipe_dokumen is file
             if ($input['tipe_dokumen'] === PpidTipeDokumenEnum::File) {
-                $this->handleFileUpload($request, $input, 'file_path', 'ppid/dokumen');
+                $this->handleFileUpload($request, $input, 'file_path', PpidDokumenFileService::DIRECTORY);
                 $input['url'] = null;
             } else {
                 $input['file_path'] = null;
@@ -184,29 +195,29 @@ class PpidDokumenController extends Controller
     public function update(PpidDokumenRequest $request, PpidDokumen $dokumen): RedirectResponse
     {
         try {
-            $input = $request->validated();
+            $input = $request->safe()->only(self::FIELDS);
 
-            // BUG-001: Cleanup old file when switching from FILE to URL
-            if ($dokumen->tipe_dokumen === PpidTipeDokumenEnum::File && $input['tipe_dokumen'] === PpidTipeDokumenEnum::Url) {
-                $this->deleteStoredFile($dokumen->file_path);
+            // Tipe URL: hapus berkas lama (bila ada) dan pastikan file_path kosong.
+            if ($input['tipe_dokumen'] === PpidTipeDokumenEnum::Url) {
+                if ($dokumen->tipe_dokumen === PpidTipeDokumenEnum::File) {
+                    $this->files->delete($dokumen->file_path);
+                }
                 $input['file_path'] = null;
             }
 
-            // BUG-001: Cleanup old URL when switching from URL to FILE
+            // Pindah dari URL ke FILE: kosongkan url.
             if ($dokumen->tipe_dokumen === PpidTipeDokumenEnum::Url && $input['tipe_dokumen'] === PpidTipeDokumenEnum::File) {
                 $input['url'] = null;
             }
 
-            // BUG-002: Handle file upload with old file cleanup
             if ($input['tipe_dokumen'] === PpidTipeDokumenEnum::File) {
                 if ($request->hasFile('file_path')) {
-                    // Delete old file before uploading new one
-                    $this->deleteStoredFile($dokumen->file_path);
-                    $this->handleFileUpload($request, $input, 'file_path', 'ppid/dokumen');
+                    // Ganti berkas: hapus yang lama sebelum mengunggah yang baru.
+                    $this->files->delete($dokumen->file_path);
+                    $this->handleFileUpload($request, $input, 'file_path', PpidDokumenFileService::DIRECTORY);
                     $input['url'] = null;
-                }
-                // If no new file uploaded but tipe is still FILE, keep existing file
-                elseif (! empty($dokumen->file_path)) {
+                } elseif (! empty($dokumen->file_path)) {
+                    // Tanpa berkas baru, pertahankan berkas yang ada.
                     $input['file_path'] = $dokumen->file_path;
                 }
             }
@@ -239,11 +250,8 @@ class PpidDokumenController extends Controller
     }
 
     /**
-     * Download file dokumen PPID.
-     *
-     * File disimpan di storage/app/public/ppid/dokumen dan path di database berbentuk
-     * "storage/ppid/dokumen/{nama}". Path diselesaikan langsung ke disk storage (tanpa
-     * bergantung pada symlink public/storage) dan harus tetap berada di dalam direktori dokumen PPID.
+     * Unduh berkas dokumen PPID. Hanya untuk dokumen bertipe file yang berkasnya berada
+     * di direktori dokumen PPID.
      */
     public function download(PpidDokumen $dokumen): BinaryFileResponse|RedirectResponse
     {
@@ -256,7 +264,7 @@ class PpidDokumenController extends Controller
                 return back()->with('error', 'File tidak ditemukan.');
             }
 
-            $filePath = $this->resolveStoredFile($dokumen->file_path);
+            $filePath = $this->files->resolve($dokumen->file_path);
 
             if ($filePath === null) {
                 report(new \Exception("PPID Dokumen path tidak valid: {$dokumen->file_path}"));
@@ -281,44 +289,6 @@ class PpidDokumenController extends Controller
             report($e);
 
             return back()->with('error', 'Terjadi kesalahan saat mengunduh file.');
-        }
-    }
-
-    /**
-     * Ubah path tersimpan ("storage/ppid/dokumen/x.pdf") menjadi path absolut di disk storage.
-     * Mengembalikan null jika path berada di luar direktori dokumen PPID.
-     */
-    protected function resolveStoredFile(string $filePath): ?string
-    {
-        if (! Str::startsWith($filePath, 'storage/')) {
-            return null;
-        }
-
-        $baseDirectory = realpath(storage_path('app/public/ppid/dokumen'));
-        if ($baseDirectory === false) {
-            return null;
-        }
-
-        $candidate = realpath(storage_path('app/public/'.Str::after($filePath, 'storage/')));
-        if ($candidate === false || ! Str::startsWith($candidate, $baseDirectory.DIRECTORY_SEPARATOR)) {
-            return null;
-        }
-
-        return $candidate;
-    }
-
-    /**
-     * Hapus file fisik dokumen lama bila ada dan berada di direktori dokumen PPID.
-     */
-    protected function deleteStoredFile(?string $filePath): void
-    {
-        if (empty($filePath)) {
-            return;
-        }
-
-        $resolved = $this->resolveStoredFile($filePath);
-        if ($resolved !== null && File::exists($resolved)) {
-            File::delete($resolved);
         }
     }
 }

@@ -33,6 +33,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class PpidPengaturan extends Model
 {
@@ -55,13 +56,20 @@ class PpidPengaturan extends Model
      */
     public static function getValue(string $key, $default = null)
     {
-        $setting = static::where('kunci', $key)->first();
+        $setting = Cache::remember(static::cacheKey($key), now()->addHour(), function () use ($key) {
+            return static::where('kunci', $key)->first() ?? false;
+        });
 
-        if ($setting) {
+        if ($setting instanceof static) {
             return $setting->nilai;
         }
 
         return $default;
+    }
+
+    protected static function cacheKey(string $key): string
+    {
+        return "ppid.pengaturan.{$key}";
     }
 
     /**
@@ -83,5 +91,7 @@ class PpidPengaturan extends Model
                 'keterangan' => $keterangan,
             ]);
         }
+
+        Cache::forget(static::cacheKey($key));
     }
 }

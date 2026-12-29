@@ -137,24 +137,31 @@
         });
 
         // Filter handlers
-        function applyFilters() {
-            var jenisDokumenId = $('select[name="jenis_dokumen_id"]').val();
-            var status = $('select[name="status"]').val();
-            var tipeDokumen = $('select[name="tipe_dokumen"]').val();
-            var tanggalRange = $('.date-range-filter').val();
+        var $filterJenis = $('select[name="jenis_dokumen_id"]');
+        var $filterStatus = $('select[name="status"]');
+        var $filterTipe = $('select[name="tipe_dokumen"]');
+        var $dateRange = $('.date-range-filter');
+        var dataUrl = "{!! route('ppid.dokumen.getdata') !!}";
 
-            var url = "{!! route('ppid.dokumen.getdata') !!}?";
-            if (jenisDokumenId) url += '&jenis_dokumen_id=' + jenisDokumenId;
-            if (status) url += '&status=' + status;
-            if (tipeDokumen) url += '&tipe_dokumen=' + tipeDokumen;
+        function applyFilters() {
+            var params = [];
+            var jenisDokumenId = $filterJenis.val();
+            var status = $filterStatus.val();
+            var tipeDokumen = $filterTipe.val();
+            var tanggalRange = $dateRange.val();
+
+            if (jenisDokumenId) params.push('jenis_dokumen_id=' + encodeURIComponent(jenisDokumenId));
+            if (status) params.push('status=' + encodeURIComponent(status));
+            if (tipeDokumen) params.push('tipe_dokumen=' + encodeURIComponent(tipeDokumen));
             if (tanggalRange) {
                 var dates = tanggalRange.split(' - ');
                 if (dates.length === 2) {
-                    url += '&tanggal_mulai=' + dates[0] + '&tanggal_selesai=' + dates[1];
+                    params.push('tanggal_mulai=' + encodeURIComponent(dates[0]));
+                    params.push('tanggal_selesai=' + encodeURIComponent(dates[1]));
                 }
             }
 
-            table.ajax.url(url).load();
+            table.ajax.url(dataUrl + (params.length ? '?' + params.join('&') : '')).load();
         }
 
         $('.filter-jenis-dokumen, .filter-status, .filter-tipe-dokumen').on('change', applyFilters);

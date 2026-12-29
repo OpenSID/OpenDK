@@ -25,7 +25,7 @@
                     {!! html()->form('POST', route('ppid.pengaturan.update'))
                     ->method('POST')
                     ->class('form-horizontal form-label-left')
-                    ->enctype('multipart/form-data')
+                    ->acceptsFiles()
                     ->open() !!}
 
                     @if (count($errors) > 0)
@@ -125,7 +125,7 @@
 
                 </div>
                 <div class="box-footer">
-                    @include('partials.button_submit')
+                    @include('partials.button_reset_submit')
                 </div>
                 {!! html()->form()->close() !!}
             </div>

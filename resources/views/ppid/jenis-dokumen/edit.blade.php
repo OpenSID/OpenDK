@@ -38,7 +38,7 @@
 
                 </div>
                 <div class="box-footer">
-                    @include('partials.button_submit')
+                    @include('partials.button_reset_submit')
                 </div>
                 {!! html()->form()->close() !!}
             </div>

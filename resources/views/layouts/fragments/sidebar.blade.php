@@ -100,6 +100,29 @@
                     </li>
                 @endcanany
 
+                @can('access.informasi')
+                    @hasanyrole('administrator-website|super-admin|admin-kecamatan')
+                        <li class="treeview {{ Request::is(['ppid*']) ? 'active' : '' }}">
+                            <a href="#"><i class="fa fa-university"></i> <span>PPID</span>
+                                <span class="pull-right-container">
+                                    <i class="fa fa-angle-left pull-right"></i>
+                                </span>
+                            </a>
+                            <ul class="treeview-menu">
+                                <li {{ Request::is(['ppid/dokumen*']) ? 'class=active' : '' }}>
+                                    <a href="{{ route('ppid.dokumen.index') }}"><i class="fa fa-circle-o"></i>Dokumen PPID</a>
+                                </li>
+                                <li {{ Request::is(['ppid/jenis-dokumen*']) ? 'class=active' : '' }}>
+                                    <a href="{{ route('ppid.jenis-dokumen.index') }}"><i class="fa fa-circle-o"></i>Jenis Dokumen</a>
+                                </li>
+                                <li {{ Request::is(['ppid/pengaturan*']) ? 'class=active' : '' }}>
+                                    <a href="{{ route('ppid.pengaturan.index') }}"><i class="fa fa-circle-o"></i>Pengaturan PPID</a>
+                                </li>
+                            </ul>
+                        </li>
+                    @endhasanyrole
+                @endcan
+
                 @can('access.publikasi')
                     <li class="treeview {{ Request::is(['admin/publikasi/*']) ? 'active' : '' }}">
                         <a href="#"><i class="fa fa-picture-o"></i> <span>Publikasi</span>

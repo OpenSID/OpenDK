@@ -63,15 +63,6 @@
             </div>
 
             <div class="table-responsive">
-                <!-- BUG-008: Global search input -->
-                <div class="row" style="margin-bottom: 10px;">
-                    <div class="col-md-6">
-                        <div class="input-group">
-                            <span class="input-group-addon"><i class="fa fa-search"></i></span>
-                            <input type="text" class="form-control" id="global-search" placeholder="Cari judul dokumen...">
-                        </div>
-                    </div>
-                </div>
                 <table class="table table-striped table-bordered" id="dokumen-table">
                     <thead>
                         <tr>
@@ -106,6 +97,7 @@
 @endsection
 
 @include('partials.asset_datatables')
+@include('partials.asset_daterangepicker')
 
 @push('scripts')
 <script type="text/javascript">
@@ -129,11 +121,6 @@
                 { data: 'tanggal_publikasi', name: 'tanggal_publikasi' }
             ],
             order: [[5, 'desc']]
-        });
-
-        // BUG-008: Global search handler
-        $('#global-search').on('keyup', function() {
-            table.search($(this).val()).draw();
         });
 
         // Filter handlers
@@ -166,15 +153,23 @@
 
         $('.filter-jenis-dokumen, .filter-status, .filter-tipe-dokumen').on('change', applyFilters);
 
-        // Date range picker (requires daterangepicker plugin)
-        if ($.fn.daterangepicker) {
-            $('.date-range-filter').daterangepicker({
+        // Filter tanggal: nilai ditulis saat "Terapkan" dan dikosongkan saat "Hapus".
+        $dateRange.daterangepicker({
+            autoUpdateInput: false,
+            locale: {
                 format: 'DD/MM/YYYY',
                 separator: ' - ',
-            }).on('apply.daterangepicker', function(ev, picker) {
-                applyFilters();
-            });
-        }
+                applyLabel: 'Terapkan',
+                cancelLabel: 'Hapus',
+                firstDay: 1
+            }
+        }).on('apply.daterangepicker', function(ev, picker) {
+            $(this).val(picker.startDate.format('DD/MM/YYYY') + ' - ' + picker.endDate.format('DD/MM/YYYY'));
+            applyFilters();
+        }).on('cancel.daterangepicker', function() {
+            $(this).val('');
+            applyFilters();
+        });
     });
 </script>
 @include('forms.datatable-vertical')

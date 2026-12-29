@@ -88,8 +88,10 @@ class PpidDokumenController extends Controller
         if ($request->filled('tipe_dokumen')) {
             $query->where('tipe_dokumen', $request->tipe_dokumen);
         }
-        if ($request->filled('tanggal_mulai') && $request->filled('tanggal_selesai')) {
-            $query->whereBetween('tanggal_publikasi', [$request->tanggal_mulai, $request->tanggal_selesai]);
+        $tanggalMulai = self::parseTanggalFilter($request->input('tanggal_mulai'));
+        $tanggalSelesai = self::parseTanggalFilter($request->input('tanggal_selesai'));
+        if ($tanggalMulai && $tanggalSelesai) {
+            $query->whereBetween('tanggal_publikasi', [$tanggalMulai, $tanggalSelesai]);
         }
 
         return DataTables::of($query)
@@ -276,5 +278,25 @@ class PpidDokumenController extends Controller
 
             return back()->with('error', 'Terjadi kesalahan saat mengunduh file.');
         }
+    }
+
+    /**
+     * Ubah tanggal filter ke format Y-m-d. Menerima DD/MM/YYYY (format datepicker) dan YYYY-MM-DD.
+     * Mengembalikan null jika tanggal tidak valid, agar nilai tidak sampai ke query.
+     */
+    private static function parseTanggalFilter(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        foreach (['d/m/Y', 'Y-m-d'] as $format) {
+            $date = \DateTime::createFromFormat('!'.$format, $value);
+            if ($date !== false && $date->format($format) === $value) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        return null;
     }
 }

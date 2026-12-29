@@ -78,4 +78,20 @@ class PpidDokumenFilterTest extends TestCase
         expect($ids)->toContain($dalam->id)
             ->and($ids)->not->toContain($luar->id);
     }
+
+    public function test_filter_tanggal_menerima_format_dd_mm_yyyy_dari_datepicker(): void
+    {
+        $dalam = $this->makeDokumen('2026-12-29');
+        $luar = $this->makeDokumen('2026-06-01');
+
+        // Datepicker menulis DD/MM/YYYY; rentang 28-12-2026 s.d. 29-12-2026 harus menemukan dokumen 29-12-2026.
+        $response = $this->getJson(route('ppid.dokumen.getdata', [
+            'tanggal_mulai' => '28/12/2026',
+            'tanggal_selesai' => '29/12/2026',
+        ]))->assertOk();
+
+        $ids = collect($response->json('data'))->pluck('id');
+        expect($ids)->toContain($dalam->id)
+            ->and($ids)->not->toContain($luar->id);
+    }
 }

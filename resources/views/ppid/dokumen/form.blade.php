@@ -25,7 +25,7 @@
         @foreach($tipe_dokumen_options as $key => $label)
         <div class="radio">
             <label>
-                {!! html()->radio('tipe_dokumen', $key, old('tipe_dokumen', 'file'))
+                {!! html()->radio('tipe_dokumen', old('tipe_dokumen', 'file') === $key, $key)
                 ->required() !!} {{ $label }}
             </label>
         </div>

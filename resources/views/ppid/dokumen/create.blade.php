@@ -54,9 +54,10 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
-        // Toggle file/url fields based on tipe_dokumen
-        $('input[name="tipe_dokumen"]').on('change', function() {
-            var value = $(this).val();
+        // Tampilkan field file/url sesuai radio tipe_dokumen yang tercentang.
+        // Hanya radio yang tercentang yang dibaca, agar tidak ada radio lain yang menimpa tampilan.
+        function terapkanTipeDokumen() {
+            var value = $('input[name="tipe_dokumen"]:checked').val() || 'file';
             if (value === 'file') {
                 $('#file-field-group').show();
                 $('#url-field-group').hide();
@@ -68,7 +69,10 @@
                 $('input[name="file_path"]').prop('required', false);
                 $('input[name="url"]').prop('required', true);
             }
-        }).trigger('change');
+        }
+
+        $('input[name="tipe_dokumen"]').on('change', terapkanTipeDokumen);
+        terapkanTipeDokumen();
     });
 </script>
 @endpush

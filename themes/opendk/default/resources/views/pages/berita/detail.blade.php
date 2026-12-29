@@ -28,10 +28,10 @@
                     <i class="fa fa-calendar"></i>&ensp;{{ format_date($artikel->created_at) }}&ensp;|&ensp;
                     <i class="fa fa-user"></i>&ensp;Administrator
                     @if ($artikel->kategori)
-                    |&ensp;<i class="fa fa-tag"></i>&ensp;<a href="{{ route('berita-kategori', ['slug' => $artikel->kategori->slug]) }}">{{ $artikel->kategori->nama_kategori }}</a>
+                        |&ensp;<i class="fa fa-tag"></i>&ensp;<a href="{{ route('berita-kategori', ['slug' => $artikel->kategori->slug]) }}">{{ $artikel->kategori->nama_kategori }}</a>
                     @endif
                 </p>
-                    
+
                 <p>{!! bersihkan_xss($artikel->isi) !!}</p>
                 <hr />
                 <div style="margin-top:-10px" class="sharethis-inline-share-buttons"></div>
@@ -188,9 +188,7 @@
                                                 {{ $comment->body }}
                                             </p>
 
-                                            <button class="btn btn-info btn-circle btnModal"
-                                                data-id="{{ $comment->id }}"><span
-                                                    class="glyphicon glyphicon-share-alt"></span> Balas</button>
+                                            <button class="btn btn-info btn-circle btnModal" data-id="{{ $comment->id }}"><span class="glyphicon glyphicon-share-alt"></span> Balas</button>
                                         </div>
                                     </div>
 
@@ -204,8 +202,7 @@
                                                     </a>
                                                     <div class="media-body">
                                                         <div class="well">
-                                                            <h4 class="media-heading text-uppercase reviews"><span
-                                                                    class="glyphicon glyphicon-share-alt"></span>
+                                                            <h4 class="media-heading text-uppercase reviews"><span class="glyphicon glyphicon-share-alt"></span>
                                                                 {{ $reply->nama }}
                                                             </h4>
                                                             <ul class="media-date text-uppercase reviews list-inline">
@@ -229,34 +226,43 @@
 
                     {{-- form kirim komentar --}}
                     <div class="tab-pane" id="add-comment">
-                        <form action="{{ route('comments.store') }}" method="POST" class="form-horizontal"
-                            id="commentForm" role="form">
+                        <form action="{{ route('comments.store') }}" method="POST" class="form-horizontal" id="commentForm" role="form">
                             @csrf
                             <input type="hidden" name="comment_id" value="">
                             <input type="hidden" id="das_artikel_id" name="das_artikel_id" value="{{ $artikel->id }}">
 
                             <div class="form-group">
-                                <label for="nama" class="col-sm-2 control-label">Nama <span
-                                        class="text-danger">*</span></label>
+                                <label for="nama" class="col-sm-2 control-label">Nama <span class="text-danger">*</span></label>
                                 <div class="col-sm-10">
-                                    <input type="text" class="form-control" id="nama" name="nama"
-                                        placeholder="Nama" required value="{{ old('nama') }}">
+                                    <input
+                                        type="text"
+                                        class="form-control"
+                                        id="nama"
+                                        name="nama"
+                                        placeholder="Nama"
+                                        required
+                                        value="{{ old('nama') }}"
+                                    >
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label for="email" class="col-sm-2 control-label">Email <span
-                                        class="text-danger">*</span></label>
+                                <label for="email" class="col-sm-2 control-label">Email <span class="text-danger">*</span></label>
                                 <div class="col-sm-10">
-                                    <input type="text" class="form-control" id="email" name="email"
-                                        placeholder="Email" required value="{{ old('email') }}">
+                                    <input
+                                        type="text"
+                                        class="form-control"
+                                        id="email"
+                                        name="email"
+                                        placeholder="Email"
+                                        required
+                                        value="{{ old('email') }}"
+                                    >
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label for="body" class="col-sm-2 control-label">Balasan <span
-                                        class="text-danger">*</span></label>
+                                <label for="body" class="col-sm-2 control-label">Balasan <span class="text-danger">*</span></label>
                                 <div class="col-sm-10">
-                                    <textarea class="form-control" id="body" name="body" rows="3" placeholder="Tulis balasan disini.."
-                                        required>{{ old('body') }}</textarea>
+                                    <textarea class="form-control" id="body" name="body" rows="3" placeholder="Tulis balasan disini.." required>{{ old('body') }}</textarea>
                                 </div>
                             </div>
 
@@ -265,8 +271,7 @@
                                 <div class="col-sm-10">
                                     <div class="captcha">
                                         <span>{!! captcha_img('mini') !!}</span>
-                                        <button type="button" class="btn btn-success btn-refresh" data-captcha="main"><i
-                                                class="fa fa-refresh"></i></button>
+                                        <button type="button" class="btn btn-success btn-refresh" data-captcha="main"><i class="fa fa-refresh"></i></button>
                                     </div>
                                 </div>
                             </div>
@@ -274,8 +279,7 @@
                             <div class="form-group">
                                 <label class="col-sm-2 control-label hidden-xs">&nbsp;</label>
                                 <div class="col-sm-10">
-                                    <input id="captcha-main" type="text" class="form-control"
-                                        placeholder="Masukan Kode Verifikasi" name="captcha_main" required>
+                                    <input id="captcha-main" type="text" class="form-control" placeholder="Masukan Kode Verifikasi" name="captcha_main" required>
                                 </div>
                             </div>
 
@@ -316,9 +320,7 @@
 @endsection
 
 @push('scripts')
-    <script type="text/javascript"
-        src="https://platform-api.sharethis.com/js/sharethis.js#property=61eeb3e9e14521001ac13912&product=inline-share-buttons"
-        async="async"></script>
+    <script type="text/javascript" src="https://platform-api.sharethis.com/js/sharethis.js#property=61eeb3e9e14521001ac13912&product=inline-share-buttons" async="async"></script>
 @endpush
 
 @push('scripts')

@@ -35,6 +35,7 @@ use App\Helpers\SystemRequirementsChecker;
 use App\Http\Requests\EmailSmtpRequest;
 use App\Mail\SmtpTestEmail;
 use App\Models\EmailSmtp;
+use App\Services\BuildInfoService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -77,7 +78,7 @@ class LogViewerController extends Controller
      *
      * @throws \Exception
      */
-    public function index()
+    public function index(BuildInfoService $buildInfo)
     {
         $folderFiles = [];
         if ($this->request->input('f')) {
@@ -132,7 +133,8 @@ class LogViewerController extends Controller
             ->with('requirements', $requirements)
             ->with('page_title', $page_title)
             ->with('email_smtp', $email_smtp)
-            ->with('phpSupportInfo', $phpSupportInfo);
+            ->with('phpSupportInfo', $phpSupportInfo)
+            ->with('buildInfo', $buildInfo->get());
     }
 
     /**

@@ -46,9 +46,7 @@
     <!-- Link Swiper's CSS -->
     <link rel="stylesheet" href="{{ asset('/css/swiper.min.css') }}" />
     @vite(['themes/opendk/default/resources/css/custom.css'], 'themes/opendk/default/build')
-    <link
-        href="https://fonts.googleapis.com/css?family=Nunito+Sans:400,400i,600,600i,700,700i|Roboto+Condensed:400,700,700i|Roboto:400,400i,500,500i,700,700i&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css?family=Nunito+Sans:400,400i,600,600i,700,700i|Roboto+Condensed:400,700,700i|Roboto:400,400i,500,500i,700,700i&display=swap" rel="stylesheet">
     <script src="{{ asset('/bower_components/jquery/dist/jquery.min.js') }}"></script>
 </head>
 
@@ -112,7 +110,7 @@
     <script src="{{ asset('js/swiper.min.js') }}"></script>
     @vite(['themes/opendk/default/resources/js/custom.js'], 'themes/opendk/default/build')
     @includeWhen(config('setting.dukungan_disabilitas'), 'partials.sienna_accessibility')
-    @include( 'components.website-data')
+    @include('components.website-data')
     @stack('scripts')
 </body>
 

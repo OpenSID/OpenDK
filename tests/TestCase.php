@@ -47,6 +47,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Penanda kunci cache_keys di memori bersifat statis; baris tabelnya di-rollback antar-test.
+        \App\Services\CacheService::flushTrackedKeys();
+
         // Ensure a Profil record with valid kecamatan_id exists so the
         // CompleteProfile middleware does not redirect to data.profil.index.
         $profil = Profil::first();

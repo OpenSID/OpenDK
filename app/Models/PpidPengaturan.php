@@ -52,7 +52,7 @@ class PpidPengaturan extends Model
     ];
 
     /**
-     * Get value by key
+     * Get value by key.
      */
     public static function getValue(string $key, $default = null)
     {
@@ -67,13 +67,16 @@ class PpidPengaturan extends Model
         return $default;
     }
 
-    protected static function cacheKey(string $key): string
+    /**
+     * Hapus cache nilai untuk kunci tertentu. Dipanggil setelah setiap penulisan, termasuk dari seeder.
+     */
+    public static function forgetCache(string $key): void
     {
-        return "ppid.pengaturan.{$key}";
+        Cache::forget(static::cacheKey($key));
     }
 
     /**
-     * Set value by key
+     * Set value by key.
      */
     public static function setValue(string $key, $value, ?string $keterangan = null): void
     {
@@ -92,6 +95,11 @@ class PpidPengaturan extends Model
             ]);
         }
 
-        Cache::forget(static::cacheKey($key));
+        static::forgetCache($key);
+    }
+
+    protected static function cacheKey(string $key): string
+    {
+        return "ppid.pengaturan.{$key}";
     }
 }

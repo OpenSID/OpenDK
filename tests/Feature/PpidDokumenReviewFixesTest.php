@@ -24,6 +24,7 @@ namespace Tests\Feature;
 
 use App\Enums\PpidStatusEnum;
 use App\Enums\PpidTipeDokumenEnum;
+use App\Http\Middleware\CheckActionPermission;
 use App\Models\PpidDokumen;
 use App\Models\PpidJenisDokumen;
 use App\Models\PpidPengaturan;
@@ -50,8 +51,9 @@ class PpidDokumenReviewFixesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Illuminate\Support\Facades\Cache::flush();
 
-        $this->withoutMiddleware(RoleMiddleware::class);
+        $this->withoutMiddleware([RoleMiddleware::class, CheckActionPermission::class]);
 
         $this->user = User::factory()->create();
         $this->actingAs($this->user);
@@ -66,30 +68,6 @@ class PpidDokumenReviewFixesTest extends TestCase
         }
 
         parent::tearDown();
-    }
-
-    protected function makeJenis(): PpidJenisDokumen
-    {
-        return PpidJenisDokumen::create([
-            'slug' => 'jenis-'.uniqid(),
-            'nama' => 'Jenis '.uniqid(),
-            'urutan' => 1,
-            'status' => PpidStatusEnum::Aktif,
-            'is_kunci' => false,
-        ]);
-    }
-
-    /** Buat file fisik di storage/app/public/ppid/dokumen dan kembalikan path relatif "storage/...". */
-    protected function makeStoredFile(string $name = 'dokumen-test.pdf'): string
-    {
-        $directory = storage_path('app/public/ppid/dokumen');
-        File::ensureDirectoryExists($directory);
-
-        $fullPath = $directory.'/'.uniqid().'-'.$name;
-        File::put($fullPath, '%PDF-1.4 test');
-        $this->createdFiles[] = $fullPath;
-
-        return 'storage/ppid/dokumen/'.basename($fullPath);
     }
 
     public function test_download_melayani_file_dari_storage_tanpa_bergantung_pada_symlink_public(): void
@@ -179,14 +157,12 @@ class PpidDokumenReviewFixesTest extends TestCase
 
     public function test_validasi_upload_menolak_file_dengan_mime_tidak_sesuai(): void
     {
-        $file = UploadedFile::fake()->createWithContent('dokumen.pdf', str_repeat('A', 64));
-        $file = new UploadedFile(
-            $file->getRealPath(),
-            'dokumen.pdf',
-            'text/plain',
-            null,
-            true
-        );
+        // Isi teks tapi diberi nama dan MIME klien application/pdf: deteksi MIME dari isi file harus menolaknya.
+        File::ensureDirectoryExists(storage_path('framework/testing'));
+        $path = storage_path('framework/testing/'.uniqid().'.pdf');
+        File::put($path, str_repeat('A', 64));
+        $this->createdFiles[] = $path;
+        $file = new UploadedFile($path, 'dokumen.pdf', 'application/pdf', null, true);
 
         $response = $this->post(route('ppid.dokumen.store'), [
             'judul' => 'Dokumen palsu',
@@ -197,5 +173,29 @@ class PpidDokumenReviewFixesTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('file_path');
+    }
+
+    protected function makeJenis(): PpidJenisDokumen
+    {
+        return PpidJenisDokumen::create([
+            'slug' => 'jenis-'.uniqid(),
+            'nama' => 'Jenis '.uniqid(),
+            'urutan' => 1,
+            'status' => PpidStatusEnum::Aktif,
+            'is_kunci' => false,
+        ]);
+    }
+
+    /** Buat file fisik di storage/app/public/ppid/dokumen dan kembalikan path relatif "storage/...". */
+    protected function makeStoredFile(string $name = 'dokumen-test.pdf'): string
+    {
+        $directory = storage_path('app/public/ppid/dokumen');
+        File::ensureDirectoryExists($directory);
+
+        $fullPath = $directory.'/'.uniqid().'-'.$name;
+        File::put($fullPath, '%PDF-1.4 test');
+        $this->createdFiles[] = $fullPath;
+
+        return 'storage/ppid/dokumen/'.basename($fullPath);
     }
 }

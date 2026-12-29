@@ -47,7 +47,7 @@ class PpidSeeder extends Seeder
     }
 
     /**
-     * Seed default PPID settings
+     * Seed default PPID settings.
      */
     private function seedPengaturan(): void
     {
@@ -99,13 +99,14 @@ class PpidSeeder extends Seeder
                     'keterangan' => $data['keterangan'],
                 ]
             );
+            PpidPengaturan::forgetCache($data['kunci']);
         }
 
         $this->command->info('PPID Pengaturan seeded successfully.');
     }
 
     /**
-     * Seed default jenis dokumen PPID
+     * Seed default jenis dokumen PPID.
      */
     private function seedJenisDokumen(): void
     {

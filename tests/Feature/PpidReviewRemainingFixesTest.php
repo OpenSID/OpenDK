@@ -24,6 +24,7 @@ namespace Tests\Feature;
 
 use App\Enums\PpidStatusEnum;
 use App\Enums\PpidTipeDokumenEnum;
+use App\Http\Middleware\CheckActionPermission;
 use App\Models\PpidDokumen;
 use App\Models\PpidJenisDokumen;
 use App\Models\PpidPengaturan;
@@ -40,23 +41,27 @@ class PpidReviewRemainingFixesTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /** @var list<string> */
+    protected array $createdFiles = [];
+
     protected function setUp(): void
     {
         parent::setUp();
+        \Illuminate\Support\Facades\Cache::flush();
 
-        $this->withoutMiddleware(RoleMiddleware::class);
+        $this->withoutMiddleware([RoleMiddleware::class, CheckActionPermission::class]);
         $this->actingAs(User::factory()->create());
     }
 
-    protected function makeJenis(array $overrides = []): PpidJenisDokumen
+    protected function tearDown(): void
     {
-        return PpidJenisDokumen::create(array_merge([
-            'slug' => 'jenis-'.uniqid(),
-            'nama' => 'Jenis '.uniqid(),
-            'urutan' => 1,
-            'status' => PpidStatusEnum::Aktif,
-            'is_kunci' => false,
-        ], $overrides));
+        foreach ($this->createdFiles as $file) {
+            if (File::exists($file)) {
+                File::delete($file);
+            }
+        }
+
+        parent::tearDown();
     }
 
     public function test_store_dokumen_tidak_menerima_field_di_luar_form(): void
@@ -198,11 +203,6 @@ class PpidReviewRemainingFixesTest extends TestCase
         $this->get(route('ppid.dokumen.download', $dokumen))->assertOk();
     }
 
-    protected function trackStoredFile(string $fullPath): void
-    {
-        register_shutdown_function(fn () => \Illuminate\Support\Facades\File::exists($fullPath) ? \Illuminate\Support\Facades\File::delete($fullPath) : null);
-    }
-
     public function test_getvalue_memakai_cache_dan_cache_dibersihkan_saat_setvalue(): void
     {
         PpidPengaturan::setValue('banner', 'awal.jpg', 'Banner PPID');
@@ -214,5 +214,21 @@ class PpidReviewRemainingFixesTest extends TestCase
 
         PpidPengaturan::setValue('banner', 'baru.jpg', 'Banner PPID');
         expect(PpidPengaturan::getValue('banner'))->toBe('baru.jpg');
+    }
+
+    protected function makeJenis(array $overrides = []): PpidJenisDokumen
+    {
+        return PpidJenisDokumen::create(array_merge([
+            'slug' => 'jenis-'.uniqid(),
+            'nama' => 'Jenis '.uniqid(),
+            'urutan' => 1,
+            'status' => PpidStatusEnum::Aktif,
+            'is_kunci' => false,
+        ], $overrides));
+    }
+
+    protected function trackStoredFile(string $fullPath): void
+    {
+        $this->createdFiles[] = $fullPath;
     }
 }

@@ -31,25 +31,27 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
-use Intervention\Image\Facades\Image;
-use Spatie\Permission\Traits\HasRoles;
+use App\Observers\UserObserver;
 use App\Traits\HandlesResourceDeletion;
-use Illuminate\Support\Facades\Storage;
-use Tymon\JWTAuth\Contracts\JWTSubject;
-use Illuminate\Notifications\Notifiable;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Auth\Authenticatable as AuthenticableTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Traits\HasRoles;
+use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class User extends Authenticatable implements JWTSubject
 {
     use AuthenticableTrait;
+    use HandlesResourceDeletion;
     use HasFactory;
     use HasRoles;
     use Notifiable;
-    use HandlesResourceDeletion;
+    use SoftDeletes;
 
     /**
      * Default password.
@@ -59,25 +61,42 @@ class User extends Authenticatable implements JWTSubject
     public const DEFAULT_PASSWORD = '12345678';
 
     /**
-     * {@inheritDoc}
+     * Field yang diizinkan untuk mass assignment.
+     *
+     * Field-field sensitif seperti status, permissions, dll tidak diizinkan
+     * di sini untuk mencegah privilege escalation.
+     *
+     * @var array<int, string>
      */
     protected $fillable = [
         'email',
         'password',
-        'permissions',
         'name',
         'image',
         'address',
         'phone',
         'telegram_id',
         'gender',
-        'status',
-        'last_login',
         'pengurus_id',
         'otp_enabled',
         'two_fa_enabled',
         'otp_channel',
         'otp_verified',
+    ];
+
+    /**
+     * Field yang dilindungi dari mass assignment.
+     *
+     * Field-field ini bersifat sensitif dan tidak boleh diubah sembarangan
+     * untuk mencegah privilege escalation dan bypass keamanan.
+     *
+     * @var array<int, string>
+     */
+    protected $guarded = [
+        'id',
+        'status',           // Mencegah self-activation/admin promotion
+        'last_login',       // System managed field
+        'email_verified_at', // System managed field
     ];
 
     /**
@@ -117,7 +136,7 @@ class User extends Authenticatable implements JWTSubject
 
     public static function datatables()
     {
-        return static::select('name', 'address', 'status', 'id', 'email', 'created_at', 'phone', 'telegram_id', 'otp_channel', 'otp_verified');
+        return static::select('users.name', 'users.address', 'users.status', 'users.id', 'users.email', 'users.created_at', 'users.phone', 'users.telegram_id', 'users.otp_channel', 'users.otp_verified');
     }
 
     public function getFotoAttribute()
@@ -131,7 +150,7 @@ class User extends Authenticatable implements JWTSubject
     }
 
     /**
-     * Hash password
+     * Hash password.
      */
     public function setPasswordAttribute($input)
     {
@@ -167,5 +186,18 @@ class User extends Authenticatable implements JWTSubject
     public function otpTokens()
     {
         return $this->hasMany(OtpToken::class);
+    }
+
+    /**
+     * Get the password histories for the user.
+     */
+    public function passwordHistories()
+    {
+        return $this->hasMany(PasswordHistory::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::observe(UserObserver::class);
     }
 }

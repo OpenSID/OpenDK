@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\Frontend\AnggaranRealisasiController;
 use App\Http\Controllers\Api\Frontend\AnggaranDesaController;
 use App\Http\Controllers\Api\Frontend\FaqController;
 use App\Http\Controllers\Api\Frontend\KependudukanController;
+use App\Http\Controllers\Api\Frontend\ProsedurController;
 
 /*
 |--------------------------------------------------------------------------
@@ -101,6 +102,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['xss_sanitization']], function 
     Route::group(['prefix' => 'statistik-penduduk', 'controller' => StatistikPendudukController::class], function () {
         Route::get('/', 'index');
         Route::get('/listYear', 'listYear');                                    // GET /api/v1/statistik-penduduk
+        Route::get('/ringkasan-desa', 'ringkasanDesa');                         // GET /api/v1/statistik-penduduk/ringkasan-desa
         Route::delete('cache/{prefix?}', 'removeCachePrefix');
     });
 
@@ -150,6 +152,14 @@ Route::group(['prefix' => 'v1', 'middleware' => ['xss_sanitization']], function 
      */
     Route::group(['prefix' => 'regulasi', 'controller' => RegulasiController::class], function () {
         Route::get('/', 'index');                                    // GET /api/v1/regulasi
+        Route::delete('cache/{prefix?}', 'removeCachePrefix');
+    });
+
+    /**
+     * Prosedur API Routes
+     */
+    Route::group(['prefix' => 'prosedur', 'controller' => ProsedurController::class], function () {
+        Route::get('/', 'index');                                    // GET /api/v1/prosedur
         Route::delete('cache/{prefix?}', 'removeCachePrefix');
     });
 

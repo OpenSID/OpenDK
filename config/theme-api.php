@@ -70,6 +70,15 @@ return [
         'default_order' => 'asc',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Form Dokumen API Settings
+    |--------------------------------------------------------------------------
+    */
+    'form_dokumen' => [
+        'cache_prefix' => env('FORM_DOKUMEN_API_CACHE_PREFIX', 'form_dokumen:api'),
+    ],
+
     'desa' => [
         'default_per_page' => env('DESA_API_DEFAULT_PER_PAGE', 15),
         'max_per_page' => env('DESA_API_MAX_PER_PAGE', 100),
@@ -93,6 +102,99 @@ return [
         ],
         'default_sort' => 'created_at',
         'default_order' => 'desc',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Album API Settings
+    |--------------------------------------------------------------------------
+    */
+    'album' => [
+        'cache_prefix' => env('ALBUM_API_CACHE_PREFIX', 'album:api'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Potensi API Settings
+    |--------------------------------------------------------------------------
+    */
+    'potensi' => [
+        'cache_prefix' => env('POTENSI_API_CACHE_PREFIX', 'potensi:api'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Regulasi API Settings
+    |--------------------------------------------------------------------------
+    */
+    'regulasi' => [
+        'cache_prefix' => env('REGULASI_API_CACHE_PREFIX', 'regulasi:api'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Komplain API Settings
+    |--------------------------------------------------------------------------
+    */
+    'komplain' => [
+        'cache_prefix' => env('KOMPLAIN_API_CACHE_PREFIX', 'komplain:api'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Website API Settings
+    |--------------------------------------------------------------------------
+    */
+    'website' => [
+        'cache_prefix' => env('WEBSITE_API_CACHE_PREFIX', 'website:api'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | FAQ, Kategori, dan Statistik Penduduk API Settings
+    |--------------------------------------------------------------------------
+    */
+    'faq' => [
+        'cache_prefix' => env('FAQ_API_CACHE_PREFIX', 'faq:api'),
+    ],
+
+    'kategori' => [
+        'cache_prefix' => env('KATEGORI_API_CACHE_PREFIX', 'kategori:api'),
+    ],
+
+    'statistikPenduduk' => [
+        'cache_prefix' => env('STATISTIK_PENDUDUK_API_CACHE_PREFIX', 'statistikPenduduk:api'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Invalidasi Cache API
+    |--------------------------------------------------------------------------
+    |
+    | Model => prefix cache API (dan kunci cache lain) yang harus dibersihkan
+    | saat data model berubah. Dipakai ApiCacheObserver (event Eloquent) dan
+    | ApiCacheInvalidator (jalur tulis massal seperti sinkronisasi/impor).
+    | Model yang sudah punya listener/observer sendiri (artikel, album, galeri,
+    | potensi, prosedur, regulasi, form dokumen, profil, website) tidak dicantumkan.
+    |
+    */
+    'invalidasi' => [
+        App\Models\Faq::class => [
+            'prefix' => ['faq'],
+        ],
+        // Respons artikel memuat data kategori.
+        App\Models\ArtikelKategori::class => [
+            'prefix' => ['kategori', 'artikel'],
+        ],
+        // Profil memuat daftar desa; statistik penduduk dihitung per desa.
+        App\Models\DataDesa::class => [
+            'prefix' => ['desa', 'statistikPenduduk', 'profil'],
+        ],
+        // Tahun awal statistik (yearList:lokal) dihitung dari data penduduk.
+        App\Models\Penduduk::class => [
+            'prefix' => ['statistikPenduduk'],
+            'kunci' => ['yearList:lokal'],
+        ],
     ],
 
     /*

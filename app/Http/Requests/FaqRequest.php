@@ -57,4 +57,17 @@ class FaqRequest extends FormRequest
             'answer' => 'required',
         ];
     }
+
+    /**
+     * Label isian yang tampil di pesan validasi, sesuai label form.
+     *
+     * @return array
+     */
+    public function attributes()
+    {
+        return [
+            'question' => 'Pertanyaan',
+            'answer' => 'Jawaban',
+        ];
+    }
 }

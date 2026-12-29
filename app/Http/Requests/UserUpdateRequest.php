@@ -31,7 +31,8 @@
 
 namespace App\Http\Requests;
 
-use App\Rules\Password;
+use App\Models\User;
+use App\Rules\NotInPasswordHistory;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UserUpdateRequest extends FormRequest
@@ -54,9 +55,24 @@ class UserUpdateRequest extends FormRequest
     public function rules()
     {
         $id = ','.$this->segment(4);
-        
-        return [
-            'password' => ['nullable', 'min:8', 'max:32', 'confirmed', new Password()],
+
+        $rules = [
+            'password' => [
+                'nullable',
+                'min:8',
+                'max:32',
+                'confirmed',
+                'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/',
+            ],
         ];
+
+        if ($this->password) {
+            $targetUser = User::find($this->route('id'));
+            if ($targetUser) {
+                $rules['password'][] = new NotInPasswordHistory($targetUser);
+            }
+        }
+
+        return $rules;
     }
 }

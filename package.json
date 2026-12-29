@@ -4,20 +4,26 @@
         "prettier-blade": "prettier resources/views/{**,**/**,**/**/**}.blade.php --write",
         "test": "php vendor/bin/pest",
         "test:parallel": "php vendor/bin/pest --parallel",
-        "test:browser": "php vendor/bin/pest --group=browser",
+        "test:browser": "./tests/browser-test.sh",
+        "test:browser:sync": "php vendor/bin/pest --testsuite=Browser --group=sync-flow",
         "test:coverage": "php vendor/bin/pest --coverage",
-        "test:e2e": "playwright test",
-        "test:e2e:headed": "playwright test --headed",
-        "test:e2e:ui": "playwright test --ui",
-        "test:e2e:debug": "playwright test --debug",
-        "test:e2e:report": "playwright show-report"
+        "test:perf": "k6 run tests/performance/load-test.js",
+        "test:perf:rate-limit": "k6 run tests/performance/rate-limit-test.js",
+        "test:perf:ci": "k6 run --out json=tests/performance/k6-results.json tests/performance/load-test.js",
+        "test:contract": "php vendor/bin/pest tests/Contract --group=contract",
+        "build": "vite build",
+        "build:theme": "node scripts/build-theme.mjs"
     },
     "devDependencies": {
-        "@playwright/test": "^1.56.1",
         "@shufo/prettier-plugin-blade": "^1.15.0",
-        "prettier": "^3.6.0"
+        "esbuild": "^0.28.2",
+        "laravel-vite-plugin": "^3.2.1",
+        "playwright": "1.65.2",
+        "prettier": "^3.6.0",
+        "vite": "^8.4.4"
     },
-    "dependencies": {
-        "playwright": "^1.55.1"
+    "overrides": {
+        "glob": "^14.0.6",
+        "minimatch": "^11.0.7"
     }
 }

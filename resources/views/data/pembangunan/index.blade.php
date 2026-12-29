@@ -17,7 +17,7 @@
 
         <div class="box box-primary">
             <div class="box-header with-border">
-                @include('forms.btn-social', ['export_url' => route('data.pembangunan.export-excel')])
+                @include('forms.btn-social', ['export_url' => auth()->user()->can('access.data.pembangunan.export') ? route('data.pembangunan.export-excel') : null])
             </div>
             <div class="box-body">
                 <div class="row">
@@ -68,8 +68,12 @@
                 serverSide: true,
                 ajax: {
                     url: "{!! route('data.pembangunan.getdata') !!}",
+                    type: "POST",
                     data: function(d) {
-                        d.desa = $('#list_desa').val();
+                        var desaId = $('#list_desa').val();
+                        if (desaId && desaId != 'Semua') {
+                            d.desa = desaId;
+                        }
                     }
                 },
                 columns: [{
@@ -86,16 +90,26 @@
                         orderable: true
                     },
                     {
-                        data: 'sumber_dana',
+                        data: 'sumber_dana_formatted',
                         name: 'sumber_dana',
                         searchable: false,
-                        orderable: true
+                        orderable: true,
+                        render: function(data, type, row) {
+                            if (!row.sumber_dana_list || row.sumber_dana_list.length === 0) return '-';
+                            return row.sumber_dana_list.map(function(s) {
+                                return '<span class="label label-primary" style="margin-right:3px">' + s + '</span>';
+                            }).join(' ');
+                        }
                     },
                     {
                         data: 'anggaran',
                         name: 'anggaran',
                         searchable: false,
-                        orderable: false
+                        orderable: false,
+                        render: function(data) {
+                            if (!data) return '-';
+                            return 'Rp ' + Number(data).toLocaleString('id-ID');
+                        }
                     },
                     {
                         data: 'volume',

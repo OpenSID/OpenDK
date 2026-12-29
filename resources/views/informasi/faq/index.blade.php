@@ -17,14 +17,14 @@
 
         <div class="box box-primary">
             <div class="box-header with-border">
-                @include('forms.btn-social', ['create_url' => route('informasi.faq.create')])
+                @include('forms.btn-social', ['create_url' => auth()->user()->can('access.informasi.faq.create') ? route('informasi.faq.create') : null])
             </div>
             <div class="box-body">
                 <div class="table-responsive">
-                    <table class="table table-striped table-bordered" id="faq-table">
+                    <table class="table table-striped table-bordered" id="faq-table" data-testid="table-informasi">
                         <thead>
                             <tr>
-                                <th style="max-width: 150px;">Aksi</th>
+                                <th style="max-width: 80px;">Aksi</th>
                                 <th>Pertanyaan</th>
                                 <th style="max-width: 100px;">Status</th>
                             </tr>

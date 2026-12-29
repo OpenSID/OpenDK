@@ -86,7 +86,7 @@ class StatistikChartAnggaranDesaService extends BaseApiService
                 if ($year != 'Semua') {
                     $filters['filter[tahun]'] = $year;
                 }
-                $response = $this->apiRequest('/api/v1/keuangan/summary', $filters);
+                $response = $this->apiCached('/api/v1/keuangan/summary', $filters);
                 $data['grafik'] = collect($response)->filter(static fn ($q) => strlen(trim($q['attributes']['template_uuid'])) == 1)->map(function ($item) {
                     return [
                         'anggaran' => $item['attributes']['template_uuid'].'-'.$item['attributes']['uraian'],
@@ -183,10 +183,28 @@ class StatistikChartAnggaranDesaService extends BaseApiService
         return $this->dataTree->filter(function ($item) use ($parentId) {
             return $item['attributes']['parent_uuid'] === $parentId;
         })->map(function ($item) {
+            $children = $this->buildTree($item['attributes']['template_uuid']);
+
+            $attributes = $item['attributes'];
+
+            if (!empty($children)) {
+                $sumAnggaran = collect($children)->sum(function ($child) {
+                    return (float) $child['attributes']['anggaran'];
+                });
+                $sumRealisasi = collect($children)->sum(function ($child) {
+                    return (float) $child['attributes']['realisasi'];
+                });
+
+                $attributes['anggaran'] = (string) $sumAnggaran;
+                $attributes['realisasi'] = (string) $sumRealisasi;
+                $attributes['anggaran_local'] = 'Rp. ' . number_format($sumAnggaran, 2, ',', '.');
+                $attributes['realisasi_local'] = 'Rp. ' . number_format($sumRealisasi, 2, ',', '.');
+            }
+
             return [
                 'id' => $item['attributes']['template_uuid'],
-                'attributes' => $item['attributes'],
-                'children' => $this->buildTree($item['attributes']['template_uuid']),
+                'attributes' => $attributes,
+                'children' => $children,
             ];
         })->values()->all();
     }

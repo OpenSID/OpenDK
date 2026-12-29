@@ -30,14 +30,18 @@
         $(document).ready(function() {
             var table = $('#regulasi-table').DataTable({
                 processing: true,
-                serverSide: false,
+                serverSide: true,
                 ajax: {
                     url: '{!! $urlApi !!}/regulasi',
-                    dataSrc: 'data',
+                    cache: false,
+                    dataSrc: function(json) {
+                        json.recordsTotal = json.meta?.pagination?.total ?? 0;
+                        json.recordsFiltered = json.meta?.pagination?.total ?? 0;
+                        return json.data;
+                    },
                     data: function(d) {
-                        // Convert DataTables parameters to API format (use safe defaults to avoid NaN)
                         var start = (typeof d.start !== 'undefined' && d.start !== null) ? d.start : 0;
-                        var length = (typeof d.length !== 'undefined' && d.length) ? d.length : (typeof d.pageLength !== 'undefined' ? d.pageLength : 10);
+                        var length = (typeof d.length !== 'undefined' && d.length) ? d.length : 10;
                         var pageNumber = 1;
                         if (length && !isNaN(length)) {
                             pageNumber = Math.floor(start / length) + 1;
@@ -49,8 +53,9 @@
                         };
                     }
                 },
-                columns: [
-                    {
+                pageLength: 10,
+                lengthMenu: [5, 10, 25, 50, 100],
+                columns: [{
                         data: 'attributes.judul',
                         name: 'judul',
                         render: function(data, type, row) {
@@ -67,21 +72,18 @@
                             var viewBtn = '<a href="#" onclick="showRegulasiDetail(\'' + row.id + '\')" title="Lihat">' +
                                 '<button type="button" class="btn btn-warning btn-sm" style="width: 40px;"><i class="fa fa-eye fa-fw"></i></button>' +
                                 '</a>';
-                            
+
                             var downloadBtn = '<a href="' + (row.attributes.path_download || '#') + '" title="Unduh" target="_blank">' +
                                 '<button type="button" class="btn btn-info btn-sm" style="width: 40px;"><i class="fa fa-download"></i></button>' +
                                 '</a>';
-                            
+
                             return viewBtn + ' ' + downloadBtn;
                         }
                     }
                 ],
                 order: [
                     [0, 'asc']
-                ],
-                language: {
-                    url: '{{ asset("plugins/datatables/id.json") }}'
-                }
+                ]
             });
         });
 
@@ -92,43 +94,43 @@
                 method: 'GET',
                 success: function(response) {
                     if (response.data && response.data.length > 0) {
-                        var regulasi = response.data[0].attributes;                        
-                        let objFile = regulasi.mime_type != 'pdf' ? `<img id="fileUnduhan" src="${regulasi.file_regulasi_path}" width="100%">`: `<object data="${regulasi.file_regulasi_path}" type="application/pdf" width="100%" height="500" class="" id="showpdf"> </object>`;
+                        var regulasi = response.data[0].attributes;
+                        let isPdf = (regulasi.mime_type === 'application/pdf' || (regulasi.file_regulasi_path && regulasi.file_regulasi_path.toLowerCase().endsWith('.pdf')));
+                        let objFile = !isPdf ? `<img id="fileUnduhan" src="${regulasi.file_regulasi_path}" width="100%">` : `<iframe src="${regulasi.file_regulasi_path}" width="100%" height="500" class="" id="showpdf" frameborder="0"></iframe>`;
                         // Create modal content
                         var modalHtml = '<div class="modal fade" id="regulasiDetailModal" tabindex="-1" role="dialog">' +
                             '<div class="modal-dialog modal-lg" role="document">' +
-                                '<div class="modal-content">' +
-                                    '<div class="modal-header">' +
-                                        '<button type="button" class="close" data-dismiss="modal">&times;</button>' +
-                                        '<h4 class="modal-title">' + (regulasi.judul || '') + '</h4>' +
-                                    '</div>' +
-                                    '<div class="modal-body">' +
-                                        '<div class="row">' +
-                                            '<div class="col-md-12">' +
-                                                objFile
-                                            '</div>' +
-                                        '</div>' +
-                                    '</div>' +
-                                    '<div class="modal-footer">' +
-                                        '<button type="button" class="btn btn-default" data-dismiss="modal">Tutup</button>' +
-                                        '<a href="' + (regulasi.path_download || '#') + '" class="btn btn-primary" target="_blank">Unduh File</a>' +
-                                    '</div>' +
-                                '</div>' +
+                            '<div class="modal-content">' +
+                            '<div class="modal-header">' +
+                            '<button type="button" class="close" data-dismiss="modal">&times;</button>' +
+                            '<h4 class="modal-title">' + (regulasi.judul || '') + '</h4>' +
                             '</div>' +
-                        '</div>';
-                        
+                            '<div class="modal-body">' +
+                            '<div class="row">' +
+                            '<div class="col-md-12 text-center">' +
+                            objFile + '</div>' +
+                            '</div>' +
+                            '</div>' +
+                            '<div class="modal-footer">' +
+                            '<button type="button" class="btn btn-default" data-dismiss="modal">Tutup</button>' +
+                            '<a href="' + (regulasi.path_download || '#') + '" class="btn btn-primary" target="_blank">Unduh File</a>' +
+                            '</div>' +
+                            '</div>' +
+                            '</div>' +
+                            '</div>';
+
                         // Remove any existing modal
                         $('#regulasiDetailModal').remove();
-                        
+
                         // Add modal to body and show it
                         $('body').append(modalHtml);
                         $('#regulasiDetailModal').modal('show');
                     }
                 },
                 error: function(xhr, status, error) {
-                    alert('Gagal memuat detail regulasi. Silakan coba lagi.');
+                    openAlert('Gagal memuat detail regulasi. Silakan coba lagi.', 'Error', 'danger');
                 }
             });
         }
-    </script>    
+    </script>
 @endpush

@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ asset('/bower_components/admin-lte/dist/css/skins/skin-blue.min.css') }}">
 
     <!-- Admin style -->
-    <link rel="stylesheet" href="{{ asset('/css/admin-style.css') }}">
+    @vite(['resources/css/admin-style.css'])
 
     <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
     <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
@@ -44,8 +44,8 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
 
     {{-- filepond --}}
-    <link href="https://unpkg.com/filepond/dist/filepond.css" rel="stylesheet">
-    <link href="https://unpkg.com/filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css" rel="stylesheet">
+    <link href="https://unpkg.com/filepond@4.32.14/dist/filepond.css" rel="stylesheet">
+    <link href="https://unpkg.com/filepond-plugin-image-preview@4.6.12/dist/filepond-plugin-image-preview.css" rel="stylesheet">
 
     <style>
         .pagination {
@@ -122,9 +122,6 @@ desired effect
 
     <script src="{{ asset('js/sweetalert2/sweetalert2.all.min.js') }}"></script>
 
-    <!-- alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
     <!-- sortablejs -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 
@@ -133,10 +130,10 @@ desired effect
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">
 
     <!-- filepond -->
-    <script src="https://unpkg.com/filepond-plugin-file-validate-type/dist/filepond-plugin-file-validate-type.js"></script>
-    <script src="https://unpkg.com/filepond-plugin-file-validate-size/dist/filepond-plugin-file-validate-size.js"></script>
-    <script src="https://unpkg.com/filepond-plugin-image-preview/dist/filepond-plugin-image-preview.js"></script>
-    <script src="https://unpkg.com/filepond/dist/filepond.js"></script>
+    <script src="https://unpkg.com/filepond-plugin-file-validate-type@1.2.9/dist/filepond-plugin-file-validate-type.js"></script>
+    <script src="https://unpkg.com/filepond-plugin-file-validate-size@2.2.8/dist/filepond-plugin-file-validate-size.js"></script>
+    <script src="https://unpkg.com/filepond-plugin-image-preview@4.6.12/dist/filepond-plugin-image-preview.js"></script>
+    <script src="https://unpkg.com/filepond@4.32.14/dist/filepond.js"></script>
     <script>
         FilePond.registerPlugin(FilePondPluginFileValidateType);
         FilePond.registerPlugin(FilePondPluginFileValidateSize);
@@ -193,31 +190,23 @@ desired effect
                 $('#myModalCetakSemua').modal(event.detail.param);
             });
 
-            window.livewire.on('success', (message) => {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'success',
-                    title: message,
-                    showConfirmButton: true,
-                    timer: 1500
-                })
+            let livewireInstance = typeof window.livewire !== 'undefined' ? window.livewire : Livewire;
+            livewireInstance.on('success', (message) => {
+                openAlert(message, 'Sukses', 'success');
                 $('#myModal').modal('hide');
             });
 
-            window.livewire.on('error', (message) => {
-                Swal.fire({
-                    position: 'center',
-                    icon: 'error',
-                    title: message,
-                    showConfirmButton: true,
-                    timer: 1500
-                })
-
+            livewireInstance.on('error', (message) => {
+                openAlert(message, 'Error', 'danger');
             });
         })
     </script>
 
     @livewireScripts
+
+    <x-modal-alert />
+    <x-modal-confirm />
+    @vite(['resources/js/modal-helper.js'])
 
 </body>
 

@@ -1,6 +1,6 @@
 @if (isset($create_url))
     <a href="{{ $create_url }}">
-        <button type="button" class="btn btn-success btn-sm btn-social" title="{{ $create_text ?? 'Tambah' }}">
+        <button type="button" class="btn btn-success btn-sm btn-social" title="{{ $create_text ?? 'Tambah' }}" data-testid="btn-tambah">
             <i class="fa fa-plus"></i>{{ $create_text ?? 'Tambah' }}
         </button>
     </a>
@@ -9,15 +9,15 @@
 @if (isset($import_url))
     <a href="{{ $import_url }}">
         <button type="button" class="btn btn-warning btn-sm btn-social" title="{{ $import_text ?? 'Impor' }}">
-            <i class="fa fa-upload"></i>{{ $import_text ?? 'Impor' }}
+            <i class="fa fa-download"></i>{{ $import_text ?? 'Impor' }}
         </button>
     </a>
 @endif
 
 @if (isset($export_url))
-    <a href="{{ $export_url }}">
+    <a href="{{ $export_url }}" id="export-url">
         <button type="button" class="btn btn-primary btn-sm btn-social" title="{{ $export_text ?? 'Ekspor' }}">
-            <i class="fa fa-download"></i>{{ $export_text ?? 'Ekspor' }}
+            <i class="fa fa-upload"></i>{{ $export_text ?? 'Ekspor' }}
         </button>
     </a>
 @endif

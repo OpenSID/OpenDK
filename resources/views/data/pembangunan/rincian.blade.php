@@ -29,7 +29,36 @@
                             <tr>
                                 <td>Sumber Dana</td>
                                 <td> : </td>
-                                <td>{{ $pembangunan->sumber_dana }}</td>
+                                <td>
+                                    @php
+                                        $sumberDanaList = $pembangunan->sumber_dana_list;
+                                    @endphp
+                                    @forelse ($sumberDanaList as $sumber)
+                                        <span class="label label-primary">{{ $sumber }}</span>
+                                    @empty
+                                        <span class="text-muted">-</span>
+                                    @endforelse
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Anggaran</td>
+                                <td> : </td>
+                                <td>Rp. {{ format_number_id($pembangunan->anggaran) ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td>Volume</td>
+                                <td> : </td>
+                                <td>{{ $pembangunan->volume ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td>Tahun</td>
+                                <td> : </td>
+                                <td>{{ $pembangunan->tahun_anggaran ?? '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td>Pelaksana</td>
+                                <td> : </td>
+                                <td>{{ $pembangunan->pelaksana_kegiatan ?? '-' }}</td>
                             </tr>
                             <tr>
                                 <td>Lokasi Pembangunan</td>
@@ -72,7 +101,8 @@
                 processing: true,
                 serverSide: true,
                 ajax: {
-                    url: "{!! route('data.pembangunan.getrinciandata', ['id' => $pembangunan->id, 'desa_id' => $pembangunan->desa_id]) !!}"
+                    url: "{!! route('data.pembangunan.getrinciandata', ['id' => $pembangunan->id, 'desa_id' => $pembangunan->desa_id]) !!}",
+                    type: "POST"
                 },
                 columns: [{
                         data: 'DT_RowIndex',

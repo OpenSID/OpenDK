@@ -13,8 +13,7 @@
                             <label for="{{ $sebutan_wilayah }}" class="col-sm-2 control-label">{{ $sebutan_wilayah }}</label>
                             <div class="col-sm-4">
                                 <input type="hidden" id="profil_id" value="{{ $profil->id }}">
-                                <select class="form-control" id="{{ $sebutan_wilayah }}" name="{{ $sebutan_wilayah }}"
-                                    onchange=""></select>
+                                <select class="form-control" id="{{ $sebutan_wilayah }}" name="{{ $sebutan_wilayah }}" onchange=""></select>
                             </div>
                         </div>
                     </form>
@@ -109,7 +108,13 @@
         zoom: 13
       });
 
-      var path_kec = {!! $data_umum->path ?? '[]' !!};
+      @php
+          $pathKec = $data_umum->path ?? [];
+          if (is_string($pathKec)) {
+              $pathKec = json_decode($pathKec) ?? [];
+          }
+      @endphp
+      var path_kec = {!! \Illuminate\Support\Js::from($pathKec) !!};
       // Geolocation IP Route/GPS
       geoLocation(peta_wilayah);
       showPolygon(path_kec, peta_wilayah);
@@ -123,7 +128,7 @@
 
     $(function () {
         var marker_desa = new Array();
-        var wilayah_desa = {!! $wilayah_desa !!}
+        var wilayah_desa = {!! \Illuminate\Support\Js::from($wilayah_desa) !!};
         var marker;
         wilayah_desa.forEach(e => {
             if (e.path != null) {

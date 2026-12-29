@@ -46,11 +46,12 @@
                 </div>
                 <hr>
                 <legend>Daftar Anggota Suplemen</legend>
+                @include('layouts.fragments.list-desa')
                 <div class="table-responsive">
                     <table class="table table-striped table-bordered" id="suplemen-terdata-table">
                         <thead>
                             <tr>
-                                <th style="max-width: 150px;">Aksi</th>
+                                <th style="max-width: 80px;">Aksi</th>
                                 <th>{{ config('setting.sebutan_desa') }}</th>
                                 <th>No. KK</th>
                                 <th>NIK Penduduk</th>
@@ -77,7 +78,10 @@
             var data = $('#suplemen-terdata-table').DataTable({
                 processing: true,
                 serverSide: true,
-                ajax: "{!! route('data.data-suplemen.getsuplementerdata', $suplemen->id) !!}",
+                ajax: {
+                    url: "{!! route('data.data-suplemen.getsuplementerdata', $suplemen->id) !!}",
+                    type: "POST",
+                },
                 columns: [{
                         data: 'aksi',
                         name: 'aksi',
@@ -126,6 +130,20 @@
                     [1, 'asc']
                 ]
             });
+        });
+    </script>
+
+    <script type="text/javascript">
+        $(document).ready(function() {
+            var exportUrl = $('#export-url');
+
+            if (exportUrl.length && $('#list_desa').length) {
+                $('#list_desa').on('change', function() {
+                    var url = new URL(exportUrl.attr('href'));
+                    url.searchParams.set('desa', $(this).val() || 'Semua');
+                    exportUrl.attr('href', url.toString());
+                });
+            }
         });
     </script>
     @include('forms.datatable-vertical')

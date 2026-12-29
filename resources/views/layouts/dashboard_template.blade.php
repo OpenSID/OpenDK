@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="{{ asset('/bower_components/Ionicons/css/ionicons.min.css') }}">
     <!-- iCheck for checkboxes and radio inputs -->
     <link rel="stylesheet" href="{{ asset('/bower_components/admin-lte/plugins/iCheck/all.css') }}">
+    @livewireStyles
     @stack('css')
     <!-- Theme style -->
     <link rel="stylesheet" href="{{ asset('/bower_components/admin-lte/dist/css/AdminLTE.min.css') }}">
@@ -32,7 +33,7 @@
     <link rel="stylesheet" href="{{ asset('/bower_components/admin-lte/dist/css/skins/skin-blue.min.css') }}">
 
     <!-- Admin style -->
-    <link rel="stylesheet" href="{{ asset('/css/admin-style.css') }}">
+    @vite(['resources/css/admin-style.css'])
 
     <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
     <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
@@ -98,7 +99,11 @@ desired effect
     <script src="{{ asset('/bower_components/admin-lte/dist/js/adminlte.min.js') }}"></script>
     <!-- iCheck -->
     <script src="{{ asset('/bower_components/admin-lte/plugins/iCheck/icheck.min.js') }}"></script>
-    <script src="{{ asset('/js/admin.js') }}"></script>
+    @vite(['resources/js/admin.js'])
+    <x-modal-alert />
+    <x-modal-confirm />
+    @vite(['resources/js/modal-helper.js'])
+    @livewireScripts
     @stack('scripts')
 
     <!-- Optionally, you can add Slimscroll and FastClick plugins.

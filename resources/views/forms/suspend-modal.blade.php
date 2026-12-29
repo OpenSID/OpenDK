@@ -2,8 +2,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="close"><span
-                        aria-hidden="true">&times;</span></button>
+                <button type="button" class="close" data-dismiss="modal" aria-label="close"><span aria-hidden="true">&times;</span></button>
                 <h4 class="modal-title">Konfirmasi</h4>
             </div>
             <div class="modal-body">
@@ -20,13 +19,6 @@
 </div>
 <script>
     $(document).ready(function() {
-
-        $(document).on('click', '#suspendModal', function(e) {
-            var url = $(this).attr('data-href');
-            $('#suspend').attr('action', url);
-            $('#import').attr('method', 'post');
-            $('#suspend-modal').modal('show');
-            e.preventDefault();
-        });
+        bindMethodModal('#suspendModal', 'suspend', 'suspend-modal');
     });
 </script>

@@ -19,7 +19,7 @@
             <div class="box-header with-border">
                 <a href="#">
                     <button type="button" id="export-excel-btn" class="btn btn-primary btn-sm btn-social" title="Export Excel">
-                        <i class="fa fa-download"></i>Export Excel
+                        <i class="fa fa-upload"></i>Export Excel
                     </button>
                 </a>
             </div>
@@ -57,20 +57,17 @@
                 processing: true,
                 serverSide: true,
                 ajax: {
-                    url: `{{ $settings['api_server_database_gabungan'] ?? '' }}{{ '/api/v1/keuangan/apbdes?' .
-                        http_build_query([
-                            'filter[kode_kecamatan]' => str_replace('.', '', $profil->kecamatan_id),
-                        ]) }}`,
+                    url: `{{ $settings['api_server_database_gabungan'] ?? '' }}/api/v1/keuangan/apbdes-datatable`,
                     headers: {
-                        "Accept": "application/ld+json",
-                        "Content-Type": "text/json; charset=utf-8",
                         "Authorization": `Bearer {{ $settings['api_key_database_gabungan'] ?? '' }}`
                     },
+                    method: 'POST',
                     data: function(row) {
                         return {
                             "page[size]": row.length,
                             "page[number]": (row.start / row.length) + 1,
                             "filter[search]": row.search.value,
+                            "filter[kode_kecamatan]": {{ str_replace('.', '', $profil->kecamatan_id) }},
                             "filter[kode_desa]": $('#list_desa').val(),
                             "sort": (row.order[0]?.dir === "asc" ? "" : "-") + row.columns[row.order[0]?.column]?.name,
                         };
@@ -249,7 +246,7 @@
                 } finally {
                     // Reset button state
                     const $btnExcel = $('#export-excel-btn');
-                    $btnExcel.prop('disabled', false).html('<i class="fa fa-download"></i>Export Excel');
+                    $btnExcel.prop('disabled', false).html('<i class="fa fa-upload"></i>Export Excel');
                 }
             }
         });

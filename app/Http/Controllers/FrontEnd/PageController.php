@@ -32,87 +32,75 @@
 namespace App\Http\Controllers\FrontEnd;
 
 use App\Enums\SurveiEnum;
-use App\Models\Event;
-use App\Models\Artikel;
 use App\Facades\Counter;
-use App\Models\DataDesa;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Session;
-use willvincent\Feeds\Facades\FeedsFacade;
 use App\Http\Controllers\FrontEndController;
+use App\Http\Requests\KirimBalasanRequest;
+use App\Http\Requests\KirimKomentarRequest;
 use App\Http\Requests\SurveiRequest;
+use App\Models\Artikel;
+use App\Models\Comment;
+use App\Models\Event;
 use App\Models\Kategori;
 use App\Models\Survei;
+use App\Models\TipePotensi;
 use App\Services\DesaService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Session;
+use Illuminate\View\View;
 use Jenssegers\Agent\Agent;
 
 class PageController extends FrontEndController
 {
     protected $data = [];
 
-    public function index()
+    public function index(): View
     {
         Counter::count('beranda');
 
         return view('pages.index', [
             'page_title' => 'Beranda',
-            'cari' => null, 
-            'apiBase' =>  url($this->urlApi.'/artikel?'.http_build_query([
+            'cari' => null,
+            'apiBase' => url($this->urlApi.'/artikel?'.http_build_query([
                 'filter[status]' => 1,
-                'page[size]' => config('setting.artikel_kecamatan_perhalaman') ?? 10,        
-                'sort' => '-created_at',
-                'include' => 'kategori'
-            ]))
+                'page[size]' => config('setting.artikel_kecamatan_perhalaman') ?? 10,
+                'sort' => '-tanggal_terbit',
+                'include' => 'kategori',
+            ])),
         ]);
     }
 
-    public function beritaDesa()
+    public function beritaDesa(): View
     {
-        $this->data = $this->getFeeds();
+        if ($this->isDatabaseGabungan()) {
+            $apiServer = $this->settings['api_server_database_gabungan'] ?? '';
+            $kodeKecamatan = str_replace('.', '', config('profil.kecamatan_id'));
 
+            return view('pages.berita.desa_api', [
+                'page_title' => 'Berita Desa',
+                'cari' => null,
+                'apiBase' => $apiServer.'/api/v1/artikel-kecamatan?'.http_build_query([
+                    'kode_kecamatan' => $kodeKecamatan,
+                    'filter[enabled]' => 1,
+                    'page[size]' => config('setting.artikel_desa_perhalaman') ?? 10,
+                    'sort' => '-tgl_upload',
+                ]),
+            ]);
+        }
+
+        $this->data = $this->getFeeds();
         $feeds = collect($this->data)->sortByDesc('date')->take(config('setting.jumlah_artikel_desa') ?? 30)->paginate(config('setting.artikel_desa_perhalaman') ?? 10);
 
         return view('pages.berita.desa', [
             'page_title' => 'Berita Desa',
             'cari' => null,
             'cari_desa' => null,
-            'list_desa' => DataDesa::orderBy('desa_id')->get(),
             'feeds' => $feeds,
         ]);
     }
 
-    private function getFeeds()
-    {
-        $all_desa = DataDesa::websiteUrl()->get()
-            ->map(function ($desa) {
-                return $desa->website_url_feed;
-            })->all();
-
-        $feeds = [];
-        foreach ($all_desa as $desa) {
-            $getFeeds = FeedsFacade::make($desa['website'], 5, true);
-            foreach ($getFeeds->get_items() as $item) {
-                $feeds[] = [
-                    'desa_id' => $desa['desa_id'],
-                    'nama_desa' => $desa['nama'],
-                    'feed_link' => $item->get_feed()->get_permalink(),
-                    'feed_title' => $item->get_feed()->get_title(),
-                    'link' => $item->get_link(),
-                    'date' => \Carbon\Carbon::parse($item->get_date('U')),
-                    'author' => $item->get_author()->get_name() ?? 'Administrator',
-                    'title' => $item->get_title(),
-                    'image' => get_tag_image($item->get_description()),
-                    'description' => strip_tags(substr(str_replace(['&amp;', 'nbsp;', '[...]'], '', $item->get_description()), 0, 250) . '[...]'),
-                    'content' => $item->get_content(),
-                ];
-            }
-        }
-
-        return $feeds ?? null;
-    }
-
-    public function filterFeeds(Request $request)
+    public function filterFeeds(Request $request): JsonResponse
     {
         $this->data = $this->getFeeds();
         $feeds = collect($this->data);
@@ -146,51 +134,63 @@ class PageController extends FrontEndController
         $html = view('pages.berita.feeds', [
             'page_title' => 'Beranda',
             'cari_desa' => null,
-            'list_desa' => DataDesa::orderBy('desa_id')->get(),
+            'list_desa' => (new DesaService)->listDesa(),
             'feeds' => $feeds,
         ])->render();
 
         return response()->json(compact('html'));
     }
 
-    public function PotensiByKategory($slug)
-    {        
-        $page_title = 'Potensi';
-        $page_description = 'Potensi-Potensi';     
-
-        return view('pages.potensi.index', compact(['page_title', 'page_description', 'slug']));
-    }
-
-    public function PotensiShow($kategori, $slug)
-    {        
-        $page_title = 'Potensi';
-        $page_description = 'Potensi-Potensi Kecamatan';     
-
-        return view('pages.potensi.show', compact(['page_title', 'page_description', 'slug']));
-    }
-
-    public function DesaShow($slug)
+    public function PotensiIndex(): View
     {
-        $desa = (new DesaService)->dataDesa($slug);        
-        $page_title = 'Desa ' . $desa->nama;
+        $page_title = 'Potensi';
+        $page_description = 'Potensi-Potensi Kecamatan';
+        $kategori_potensi = TipePotensi::all();
+
+        return view('pages.potensi.index', compact(['page_title', 'page_description', 'kategori_potensi']));
+    }
+
+    public function PotensiByKategory(string $slug): View
+    {
+        $kategori = TipePotensi::where('slug', $slug)->first();
+        $page_title = 'Potensi' . ($kategori ? ' - ' . $kategori->nama_kategori : '');
+        $page_description = 'Potensi-Potensi Kecamatan' . ($kategori ? ' Kategori ' . $kategori->nama_kategori : '');
+        $kategori_potensi = TipePotensi::all();
+
+        return view('pages.potensi.index', compact(['page_title', 'page_description', 'slug', 'kategori', 'kategori_potensi']));
+    }
+
+    public function PotensiShow(string $kategori, string $id): View
+    {
+        $page_title = 'Potensi';
+        $page_description = 'Potensi-Potensi Kecamatan';
+
+        return view('pages.potensi.show', compact(['page_title', 'page_description', 'id']));
+    }
+
+    public function DesaShow(string $slug): View
+    {
+        $desa = (new DesaService)->dataDesa($slug);
+        $page_title = 'Desa '.$desa->nama;
         $page_description = 'Data Desa';
 
         return view('pages.desa.desa_show', compact('page_title', 'page_description', 'desa'));
     }
 
-    public function refresh_captcha()
+    public function refresh_captcha(): JsonResponse
     {
         return response()->json(['captcha' => captcha_img('mini')]);
     }
 
-    public function kategoriBerita($slug)
+    public function kategoriBerita(string $slug): View
     {
         $kategori = Kategori::where('slug', $slug)->firstOrFail();
         $artikel = Artikel::whereRelation('kategori', 'slug', $slug)->paginate(9);
+
         return view('pages.berita.kategori', compact('artikel', 'kategori'));
     }
 
-    public function detailBerita($slug, Request $request)
+    public function detailBerita(string $slug, Request $request): View
     {
         // Temukan artikel berdasarkan slug
         $artikel = Artikel::with(['kategori', 'comments' => function ($query) use ($request) {
@@ -212,12 +212,11 @@ class PageController extends FrontEndController
                 }]);
         }])
             ->where('slug', $slug)
-            ->when(!auth()->check(), fn($query) => $query->status())
+            ->when(! auth()->check(), fn ($query) => $query->status())
             ->firstOrFail();
 
-
         $page_title = $artikel->judul;
-        $page_description = substr($artikel->isi, 0, 300) . ' ...';
+        $page_description = substr($artikel->isi, 0, 300).' ...';
         $page_image = $artikel->gambar;
 
         // Ambil komentar utama yang terkait dengan artikel ini
@@ -226,25 +225,14 @@ class PageController extends FrontEndController
         return view('pages.berita.detail', compact('page_title', 'page_description', 'page_image', 'artikel', 'comments'));
     }
 
-
-    public function kirimKomentar(Request $request)
+    public function kirimKomentar(KirimKomentarRequest $request): RedirectResponse
     {
-
-        // Validasi input
-        $validated = $request->validate([
-            'nama' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'body' => 'required|string',
-            'das_artikel_id' => 'required|exists:das_artikel,id',
-            'captcha_main' => 'required|captcha',
-        ]);
-
         try {
             // Mendeteksi IP address
             $ipAddress = $request->ip();
 
             // Mendeteksi device menggunakan jenssegers/agent
-            $agent = new Agent();
+            $agent = new Agent;
             $device = $agent->device() ?: 'Desktop';
             $platform = $agent->platform() ?: 'Unknown Platform';
             $browser = $agent->browser() ?: 'Unknown Browser';
@@ -253,12 +241,12 @@ class PageController extends FrontEndController
             $deviceInfo = "{$device} on {$platform} using {$browser}";
 
             // Simpan komentar baru
-            $comment = \App\Models\Comment::create([
-                'nama' => $validated['nama'],
-                'email' => $validated['email'],
-                'body' => $validated['body'],
+            $comment = Comment::create([
+                'nama' => $request->nama,
+                'email' => $request->email,
+                'body' => $request->body,
                 'status' => 'disable', // Set status default ke 'disable' untuk moderasi
-                'das_artikel_id' => $validated['das_artikel_id'],
+                'das_artikel_id' => $request->das_artikel_id,
                 'comment_id' => $request->input('comment_id', null), // Jika ini adalah balasan
                 'ip_address' => $ipAddress,
                 'device' => $deviceInfo,
@@ -275,30 +263,22 @@ class PageController extends FrontEndController
         }
     }
 
-    public function modalKirimBalasan(Request $request)
+    public function modalKirimBalasan(Request $request): View
     {
         $commentId = $request->input('comment_id');
         $artikelId = $request->input('artikel_id');
+
         return view('pages.berita.comment', compact('commentId', 'artikelId'));
     }
 
-    public function kirimBalasan(Request $request)
+    public function kirimBalasan(KirimBalasanRequest $request): RedirectResponse
     {
-        $request->validate([
-            'nama' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'body' => 'required|string',
-            'captcha_main' => 'required|captcha',
-            'das_artikel_id' => 'required|exists:das_artikel,id', // Pastikan artikel terkait ada
-            'comment_id' => 'required|exists:das_artikel_comment,id', // Pastikan comment_id ada
-        ]);
-
         try {
             // Mendeteksi IP address
             $ipAddress = $request->ip();
 
             // Mendeteksi device menggunakan jenssegers/agent
-            $agent = new Agent();
+            $agent = new Agent;
             $device = $agent->device() ?: 'Desktop';
             $platform = $agent->platform() ?: 'Unknown Platform';
             $browser = $agent->browser() ?: 'Unknown Browser';
@@ -306,7 +286,7 @@ class PageController extends FrontEndController
             // Format informasi device
             $deviceInfo = "{$device} on {$platform} using {$browser}";
 
-            $comment = \App\Models\Comment::create([
+            $comment = Comment::create([
                 'nama' => $request->nama,
                 'email' => $request->email,
                 'body' => $request->body,
@@ -314,7 +294,7 @@ class PageController extends FrontEndController
                 'das_artikel_id' => $request->das_artikel_id,
                 'comment_id' => $request->comment_id,
                 'ip_address' => $ipAddress,
-                'device' => $deviceInfo
+                'device' => $deviceInfo,
             ]);
 
             // Simpan comment_id ke dalam session agar user bisa melihat komentarnya sendiri
@@ -326,8 +306,7 @@ class PageController extends FrontEndController
         }
     }
 
-
-    public function eventDetail($slug)
+    public function eventDetail(string $slug): View
     {
         $event = Event::slug($slug)->firstOrFail();
         $page_title = $event->event_name;
@@ -336,30 +315,30 @@ class PageController extends FrontEndController
         return view('pages.event.event_detail', compact('page_title', 'page_description', 'event'));
     }
 
-    public function kategori($slug)
-    {        
-        return view('pages.berita.kategori', [                        
-            'apiBaseKategori' => url($this->urlApi.'/kategori?'.http_build_query([                
+    public function kategori(string $slug): View
+    {
+        return view('pages.berita.kategori', [
+            'apiBaseKategori' => url($this->urlApi.'/kategori?'.http_build_query([
                 'filter[slug]' => $slug,
-                'page[size]' => 1, 
+                'page[size]' => 1,
             ])),
-            'apiBase' =>  url($this->urlApi.'/artikel?'.http_build_query([
+            'apiBase' => url($this->urlApi.'/artikel?'.http_build_query([
                 'filter[status]' => 1,
                 'filter[kategori.slug]' => $slug,
-                'page[size]' => config('setting.artikel_kecamatan_perhalaman') ?? 10,        
+                'page[size]' => config('setting.artikel_kecamatan_perhalaman') ?? 10,
                 'sort' => '-created_at',
-                'include' => 'kategori'
-            ]))
+                'include' => 'kategori',
+            ])),
         ]);
     }
 
     // fitur survey indeks kepuasan pengguna terhadap penyajian informasi yang tersedia di website
-    public function survei()
+    public function survei(): View
     {
         $page_title = 'Index Kepuasan Masyarakat';
 
         // Ambil hasil survei untuk ditampilkan
-        $results = \App\Models\Survei::selectRaw('response, count(*) as count')
+        $results = Survei::selectRaw('response, count(*) as count')
             ->groupBy('response')
             ->pluck('count', 'response')
             ->toArray();
@@ -372,8 +351,8 @@ class PageController extends FrontEndController
 
         return view('pages.ikm.index', compact('page_title', 'results'));
     }
-    
-    public function surveiSubmit(SurveiRequest $request)
+
+    public function surveiSubmit(SurveiRequest $request): RedirectResponse
     {
         // Cek ulang session untuk keamanan
         if (Session::has('survey_submitted')) {
@@ -393,5 +372,11 @@ class PageController extends FrontEndController
         Session::put('survey_submitted', true);
 
         return redirect()->back()->with('success', 'Terima kasih atas tanggapan Anda!');
+    }
+
+    private function getFeeds(): ?array
+    {
+        $feeds = (new DesaService())->getFeeds();
+        return $feeds ?? null;
     }
 }

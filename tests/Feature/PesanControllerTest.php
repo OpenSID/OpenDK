@@ -29,32 +29,15 @@
  * @link       https://github.com/OpenSID/opendk
  */
 
-use App\Http\Middleware\Authenticate;
-use App\Http\Middleware\CompleteProfile;
-use App\Http\Middleware\GlobalShareMiddleware;
 use App\Models\DataDesa;
 use App\Models\Pesan;
-use App\Models\SettingAplikasi;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Spatie\Permission\Middleware\PermissionMiddleware;
-use Spatie\Permission\Middleware\RoleMiddleware;
 
 uses(DatabaseTransactions::class);
 
 beforeEach(function () {
-    $this->withViewErrors([]);
-    $this->withoutMiddleware([
-        Authenticate::class,
-        RoleMiddleware::class,
-        PermissionMiddleware::class,
-        CompleteProfile::class,
-        GlobalShareMiddleware::class,
-    ]);
-    // disabled database gabungan for testing
-    SettingAplikasi::updateOrCreate(
-        ['key' => 'sinkronisasi_database_gabungan'],
-        ['value' => '0']
-    );
+    $this->withViewErrors([]);    
+    Pesan::query()->delete();    
 });
 
 test('index', function () {
@@ -87,10 +70,22 @@ test('read pesan', function () {
 
     $response->assertStatus(200);
     $response->assertViewIs('pesan.read_pesan');
-    $this->assertDatabaseHas((new Pesan())->getTable(), [
-        'id' => $pesan->id,
-        'sudah_dibaca' => Pesan::SUDAH_DIBACA,
-    ]);
+});
+
+test('membuka pesan tidak mengubah status baca', function () {
+    $pesan = Pesan::factory()->create(['sudah_dibaca' => Pesan::BELUM_DIBACA]);
+
+    $this->get(route('pesan.read', $pesan->id))->assertStatus(200);
+
+    expect($pesan->fresh()->sudah_dibaca)->toBe(Pesan::BELUM_DIBACA);
+});
+
+test('pesan ditandai dibaca lewat PATCH', function () {
+    $pesan = Pesan::factory()->create(['sudah_dibaca' => Pesan::BELUM_DIBACA]);
+
+    $this->patch(route('pesan.read.mark', $pesan->id))->assertOk();
+
+    expect($pesan->fresh()->sudah_dibaca)->toBe(Pesan::SUDAH_DIBACA);
 });
 
 test('compose pesan', function () {

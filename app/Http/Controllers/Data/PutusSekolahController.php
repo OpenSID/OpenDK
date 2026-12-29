@@ -33,10 +33,14 @@ namespace App\Http\Controllers\Data;
 
 use App\Exports\ExportPutusSekolah;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ImportPutusSekolahRequest;
+use App\Http\Requests\UpdatePutusSekolahRequest;
 use App\Imports\ImporPutusSekolah;
 use App\Models\PutusSekolah;
+use App\Services\DesaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\DataTables;
 
@@ -57,12 +61,18 @@ class PutusSekolahController extends Controller
      */
     public function getDataPutusSekolah()
     {
-        return DataTables::of(PutusSekolah::with(['desa'])->get())
-            ->addColumn('aksi', function ($row) {
-                $data['edit_url'] = route('data.putus-sekolah.edit', $row->id);
-                $data['delete_url'] = route('data.putus-sekolah.destroy', $row->id);
+        $desa = request()->input('desa');
+        $listDesa = (new DesaService)->listDesa()->pluck('nama', 'desa_id');
+        return DataTables::of(PutusSekolah::when($desa && $desa !== 'Semua', function ($query) use ($desa) {
+                    return $query->where('desa_id', $desa);
+                })->with(['desa'])->get())
+            ->addColumn('aksi', function ($row) {                
+                $data['edit_url'] = auth()->user()->can('access.data.putus_sekolah.edit') ? route('data.putus-sekolah.edit', $row->id) : null;
+                $data['delete_url'] = auth()->user()->can('access.data.putus_sekolah.delete') ? route('data.putus-sekolah.destroy', $row->id) : null;
 
                 return view('forms.aksi', $data);
+            })->addColumn('nama_desa', function ($row) use ($listDesa) {
+                return $row->desa->nama ?? $listDesa[$row->desa_id] ?? '-';
             })
             ->rawColumns(['aksi'])->make();
     }
@@ -87,20 +97,16 @@ class PutusSekolahController extends Controller
      *
      * @return Response
      */
-    public function do_import(Request $request)
+    public function do_import(ImportPutusSekolahRequest $request)
     {
-        $this->validate($request, [
-            'desa_id' => 'required|unique:das_putus_sekolah,desa_id',
-            'file' => 'required|file|mimes:xls,xlsx,csv|max:5120',
-            'tahun' => 'required|unique:das_putus_sekolah',
-            'semester' => 'required|unique:das_putus_sekolah',
-        ]);
-
         try {
             (new ImporPutusSekolah($request->only(['desa_id', 'semester', 'tahun'])))
                 ->queue($request->file('file'));
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Putus Sekolah import failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+            ]);
 
             return back()->with('error', 'Import data gagal.');
         }
@@ -118,7 +124,7 @@ class PutusSekolahController extends Controller
     {
         $siswa = PutusSekolah::with(['desa'])->findOrFail($id);
         $page_title = 'Siswa Putus Sekolah';
-        $page_description = 'Ubah Siswa Putus Sekolah : Desa ' . $siswa->desa->nama;
+        $page_description = 'Ubah Siswa Putus Sekolah : Desa ' . nama_desa($siswa->desa_id);
 
         return view('data.putus_sekolah.edit', compact('page_title', 'page_description', 'siswa'));
     }
@@ -129,25 +135,16 @@ class PutusSekolahController extends Controller
      * @param  int  $id
      * @return Response
      */
-    public function update(Request $request, $id)
+    public function update(UpdatePutusSekolahRequest $request, $id)
     {
-        request()->validate([
-            'siswa_paud' => 'required',
-            'anak_usia_paud' => 'required',
-            'siswa_sd' => 'required',
-            'anak_usia_sd' => 'required',
-            'siswa_smp' => 'required',
-            'anak_usia_smp' => 'required',
-            'siswa_sma' => 'required',
-            'anak_usia_sma' => 'required',
-            'semester' => 'required',
-            'tahun' => 'required',
-        ]);
-
         try {
-            PutusSekolah::findOrFail($id)->update($request->all());
+            PutusSekolah::findOrFail($id)->update($request->validated());
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Putus Sekolah update failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'putus_sekolah_id' => $id,
+            ]);
 
             return back()->withInput()->with('error', 'Data gagal diubah!');
         }
@@ -166,7 +163,11 @@ class PutusSekolahController extends Controller
         try {
             PutusSekolah::findOrFail($id)->delete();
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Putus Sekolah deletion failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'putus_sekolah_id' => $id,
+            ]);
 
             return redirect()->route('data.putus-sekolah.index')->with('error', 'Data gagal dihapus!');
         }

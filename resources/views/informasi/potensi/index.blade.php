@@ -17,15 +17,15 @@
         @if ($kategoriPotensi->count() > 0)
             <div class="box box-primary">
                 <div class="box-header with-border">
-                    @include('forms.btn-social', ['create_url' => route('informasi.potensi.create')])
+                    @include('forms.btn-social', ['create_url' => auth()->user()->can('access.informasi.potensi.create') ? route('informasi.potensi.create') : null])
                 </div>
                 <!-- /.box-header -->
                 <div class="box-body">
                     <div class="table-responsive">
-                        <table class="table table-striped table-bordered" id="potensi-table">
+                        <table class="table table-striped table-bordered" id="potensi-table" data-testid="table-informasi">
                             <thead>
                                 <tr>
-                                    <th style="max-width: 150px;">Aksi</th>
+                                    <th style="max-width: 80px;">Aksi</th>
                                     <th>Potensi</th>
                                 </tr>
                             </thead>
@@ -61,7 +61,7 @@
                     {
                         data: 'nama_potensi',
                         name: 'nama_potensi'
-                    },
+                    }
                 ],
                 order: [
                     [1, 'asc']

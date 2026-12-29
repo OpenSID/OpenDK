@@ -38,10 +38,12 @@ use App\Http\Controllers\Controller;
 use App\Models\DataDesa;
 use App\Models\LogTte;
 use App\Models\Surat;
+use App\Support\OutboundHttp;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Psr7;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Yajra\DataTables\DataTables;
 
@@ -62,35 +64,38 @@ class PermohonanController extends Controller
 
         // jika bukan database gabungan maka surat akan difilter berdasarkan desa yang tersimpan di DataDesa
         return DataTables::of(Surat::permohonan()
-        ->when(!$this->isDatabaseGabungan(), function ($query) {
-            $query->whereIn('desa_id', DataDesa::pluck('desa_id'));
-        })
-        ->when($desa, function ($query) use ($desa) {
-            return $desa === 'Semua'
-                ? $query
-                : $query->whereRaw("REPLACE(desa_id, '.', '') = ?", [$desa]);
-        }))
+            ->when(!$this->isDatabaseGabungan(), function ($query) {
+                $query->whereIn('desa_id', DataDesa::pluck('desa_id'));
+            })
+            ->when($desa, function ($query) use ($desa) {
+                if ($desa !== 'Semua') {
+                    $desa = preg_replace('/\D/', '', $desa);
+                }
+                return $desa === 'Semua'
+                    ? $query
+                    : $query->whereRaw("REPLACE(desa_id, '.', '') = ?", [$desa]);
+            }))
             ->addColumn('aksi', function ($row) {
                 $user = auth()->user()->pengurus_id;
-                
+
                 $isAllow = false;
                 if ($row->log_verifikasi == LogVerifikasiSurat::Operator && $user == null) {
                     $isAllow = true;
-                } elseif ($row->log_verifikasi == LogVerifikasiSurat::Sekretaris && $user == $this->akun_sekretaris->id) {
+                } elseif ($row->log_verifikasi == LogVerifikasiSurat::Sekretaris && $user == $this->akun_sekretaris?->id) {
                     $isAllow = true;
-                } elseif ($row->log_verifikasi == LogVerifikasiSurat::Camat && $user == $this->akun_camat->id) {
+                } elseif ($row->log_verifikasi == LogVerifikasiSurat::Camat && $user == $this->akun_camat?->id) {
                     $isAllow = true;
                 }
 
                 if ($isAllow) {
-                    $data['show_url'] = route('surat.permohonan.show', $row->id);
+                    $data['show_url'] = auth()->user()->can('access.surat.permohonan.view') ? route('surat.permohonan.show', $row->id) : null;
                 }
 
                 if ($row->log_verifikasi == LogVerifikasiSurat::ProsesTTE && $user == $this->akun_camat->id) {
-                    $data['passphrase'] = route('surat.permohonan.show', $row->id);
+                    $data['passphrase'] = auth()->user()->can('access.surat.permohonan.view') ? route('surat.permohonan.show', $row->id) : null;
                 }
 
-                $data['download_url'] = route('surat.permohonan.download', $row->id);
+                $data['download_url'] = auth()->user()->can('access.surat.permohonan.export') ? route('surat.permohonan.download', $row->id) : null;
 
                 $pathSurat = asset('storage/surat/' . $row->file);
                 $data['preview_url'] = $pathSurat;
@@ -142,7 +147,7 @@ class PermohonanController extends Controller
             $isAllow = true;
         }
 
-        if (! $isAllow) {
+        if (!$isAllow) {
             return back()->with('error', 'Anda tidak memiliki akses');
         }
 
@@ -154,9 +159,13 @@ class PermohonanController extends Controller
         try {
             $surat = Surat::findOrFail($id);
 
-            return Storage::download('public/surat/'.$surat->file);
+            return Storage::download('public/surat/' . $surat->file);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Permohonan Surat download failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'surat_id' => $id,
+            ]);
 
             return back()->with('error', 'Dokumen tidak ditemukan');
         }
@@ -182,7 +191,11 @@ class PermohonanController extends Controller
 
             $surat->update(['log_verifikasi' => $log_verifikasi]);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Permohonan Surat approval failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'surat_id' => $id,
+            ]);
         }
 
         return response()->json();
@@ -197,7 +210,11 @@ class PermohonanController extends Controller
                 'keterangan' => $request['keterangan'],
             ]);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Permohonan Surat rejection failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'surat_id' => $id,
+            ]);
         }
 
         return response()->json();
@@ -207,22 +224,22 @@ class PermohonanController extends Controller
     {
         $surat = Surat::findOrFail($id);
 
-        DB::beginTransaction();
-
-        $client = new \GuzzleHttp\Client([
+        // Panggilan ke server TTE dilakukan di luar transaksi DB agar server TTE yang lambat
+        // tidak menahan transaksi database.
+        $client = new \GuzzleHttp\Client(OutboundHttp::tteGuzzleOptions([
             'base_uri' => $this->settings['tte_api'],
             'auth' => [
                 $this->settings['tte_username'],
                 $this->settings['tte_password'],
             ],
-        ]);
+        ]));
+
+        $file_path = public_path("storage/surat/{$surat->file}");
+        $width = 90;
+        $height = 90;
+        $tag = '[qr_camat]';
 
         try {
-            $file_path = public_path("storage/surat/{$surat->file}");
-            $width = 90;
-            $height = 90;
-            $tag = '[qr_camat]';
-
             $response = $client->post('api/sign/pdf', [
                 'headers' => ['X-Requested-With' => 'XMLHttpRequest'],
                 'multipart' => [
@@ -236,30 +253,12 @@ class PermohonanController extends Controller
                     ['name' => 'tag_koordinat', 'contents' => $tag],
                 ],
             ]);
-
-            $surat->update([
-                'status' => StatusSurat::Arsip,
-                'log_verifikasi' => LogVerifikasiSurat::SudahTTE,
-            ]);
-
-            DB::commit();
-
-            // overwrite dokumen lama dengan response dari bsre
-            if ($response->getStatusCode() == 200) {
-                $file = fopen($file_path, 'wb');
-                fwrite($file, $response->getBody()->getContents());
-                fclose($file);
-            }
-
-            return $this->response([
-                'status' => true,
-                'pesan_error' => 'success',
-                'jenis' => 'success',
-            ]);
         } catch (ClientException $e) {
-            report($e);
-
-            DB::rollback();
+            Log::error('Permohonan Surat TTE signing failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'surat_id' => $id,
+            ]);
 
             return $this->response([
                 'status' => false,
@@ -267,6 +266,33 @@ class PermohonanController extends Controller
                 'jenis' => 'ClientException',
             ]);
         }
+
+        DB::beginTransaction();
+        try {
+            $surat->update([
+                'status' => StatusSurat::Arsip,
+                'log_verifikasi' => LogVerifikasiSurat::SudahTTE,
+            ]);
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            throw $e;
+        }
+
+        // overwrite dokumen lama dengan response dari bsre
+        if ($response->getStatusCode() == 200) {
+            $file = fopen($file_path, 'wb');
+            fwrite($file, $response->getBody()->getContents());
+            fclose($file);
+        }
+
+        return $this->response([
+            'status' => true,
+            'pesan_error' => 'success',
+            'jenis' => 'success',
+        ]);
     }
 
     protected function response($notif = [])
@@ -290,15 +316,16 @@ class PermohonanController extends Controller
     public function getDataDitolak()
     {
         $desa = request('kode_desa');
-        $surat = Surat::ditolak()->when(!$this->isDatabaseGabungan(), function ($query) {
-            $query->whereIn('desa_id', DataDesa::pluck('desa_id'));
-        })
-        ->when($desa, function ($query) use ($desa) {
-            return $desa === 'Semua'
-                ? $query
-                : $query->whereRaw("REPLACE(desa_id, '.', '') = ?", [$desa]);
-        });
-        
+        $surat = Surat::ditolak()
+            ->when($desa, function ($query) use ($desa) {
+                if ($desa !== 'Semua') {
+                    $desa = preg_replace('/\D/', '', $desa);
+                }
+                return $desa === 'Semua'
+                    ? $query
+                    : $query->whereRaw("REPLACE(desa_id, '.', '') = ?", [$desa]);
+            });
+
         // jika bukan database gabungan maka surat akan difilter berdasarkan desa yang tersimpan di DataDesa
         return DataTables::of($surat)
             // ->editColumn('nama', function ($row) {

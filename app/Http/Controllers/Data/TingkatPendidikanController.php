@@ -36,8 +36,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\TingkatPendidikanRequest;
 use App\Imports\ImporTingkatPendidikan;
 use App\Models\TingkatPendidikan;
+use App\Services\DesaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\DataTables;
 
@@ -60,7 +62,7 @@ class TingkatPendidikanController extends Controller
     {
         if (request()->ajax()) {
             $desa = request()->input('desa');
-
+            $listDesa = (new DesaService)->listDesa()->pluck('nama', 'desa_id');
             return DataTables::of(
                 TingkatPendidikan::when($desa && $desa !== 'Semua', function ($query) use ($desa) {
                     return $query->where('desa_id', $desa);
@@ -69,9 +71,12 @@ class TingkatPendidikanController extends Controller
                     ->get()
             )
                 ->addColumn('aksi', function ($row) {
-                    $data['delete_url'] = route('data.tingkat-pendidikan.destroy', $row->id);
+                    $data['delete_url'] = auth()->user()->can('access.data.tingkat_pendidikan.delete') ? route('data.tingkat-pendidikan.destroy', $row->id) : null;
 
                     return view('forms.aksi', $data);
+                })
+                ->addColumn('nama_desa', function ($row) use ($listDesa) {
+                    return $row->desa->nama ?? $listDesa[$row->desa_id] ?? '-';
                 })
                 ->rawColumns(['aksi'])
                 ->make();
@@ -104,7 +109,10 @@ class TingkatPendidikanController extends Controller
             (new ImporTingkatPendidikan($request->only(['desa_id', 'tahun', 'semester'])))
                 ->queue($request->file('file'));
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Tingkat Pendidikan import failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+            ]);
 
             return back()->with('error', 'Data gagal diimpor');
         }
@@ -123,7 +131,11 @@ class TingkatPendidikanController extends Controller
         try {
             TingkatPendidikan::findOrFail($id)->delete();
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Tingkat Pendidikan deletion failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'tingkat_pendidikan_id' => $id,
+            ]);
 
             return redirect()->route('data.tingkat-pendidikan.index')->with('error', 'Data gagal dihapus!');
         }

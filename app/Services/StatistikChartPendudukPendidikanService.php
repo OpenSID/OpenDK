@@ -44,12 +44,12 @@ class StatistikChartPendudukPendidikanService extends BaseApiService
                 $filters = [
                     'filter[id]' => 'pendidikan-dalam-kk',
                     'filter[tahun]' => $year,
-                    'filter[kecamatan]' => $this->kodeKecamatan,
+                    'filter[kode_kecamatan]' => $this->kodeKecamatan,
                 ];
                 if ($did != 'Semua') {
                     $filters['filter[desa]'] = $did;
                 }
-                $response = $this->apiRequest('/api/v1/statistik-web/penduduk', $filters);
+                $response = $this->apiCached('/api/v1/statistik-web/penduduk', $filters);
                 $dataFilter = collect($response)->filter(function ($item) {
                     return !in_array($item['id'], [LabelStatistik::Total, LabelStatistik::Jumlah, LabelStatistik::BelumMengisi]);
                 })->mapWithKeys(function ($item) {
@@ -96,12 +96,12 @@ class StatistikChartPendudukPendidikanService extends BaseApiService
 
         // DIPLOMA
         $totalDiploma = (clone $query_pendidikan)
-                ->whereRaw('(pendidikan_kk_id = 6 or pendidikan_kk_id = 7)')
+                ->whereIn('pendidikan_kk_id', [6, 7])
                 ->count();
 
         // SARJANA
         $totalSarjana = (clone $query_pendidikan)
-                ->whereRaw('(pendidikan_kk_id = 8 or pendidikan_kk_id = 9 or pendidikan_kk_id = 10)')
+                ->whereIn('pendidikan_kk_id', [8, 9, 10])
                 ->count();
 
         $data[] = [

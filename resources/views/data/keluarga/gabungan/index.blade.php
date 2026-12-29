@@ -19,7 +19,7 @@
             <div class="box-header with-border">
                 <a href="#">
                     <button type="button" id="export-excel-btn" class="btn btn-primary btn-sm btn-social" title="Export Excel">
-                        <i class="fa fa-download"></i>Export Excel
+                        <i class="fa fa-upload"></i>Export Excel
                     </button>
                 </a>
             </div>
@@ -31,7 +31,7 @@
                     <table class="table table-bordered table-hover" id="datadesa-table">
                         <thead>
                             <tr>
-                                <th style="max-width: 150px;">Aksi</th>
+                                <th style="max-width: 80px;">Aksi</th>
                                 <th>Foto</th>
                                 <th>NO KK</th>
                                 <th>Nama Kepala</th>
@@ -62,16 +62,11 @@
                 processing: true,
                 serverSide: true,
                 ajax: {
-                    url: `{{ $settings['api_server_database_gabungan'] ?? '' }}{{ '/api/v1/keluarga?' .
-                        http_build_query([
-                            'filter[kode_kecamatan]' => str_replace('.', '', $profil->kecamatan_id),
-                        ]) }}`,
+                    url: `{{ $settings['api_server_database_gabungan'] ?? '' }}/api/v1/keluarga-datatable`,
                     headers: {
-                        "Accept": "application/ld+json",
-                        "Content-Type": "text/json; charset=utf-8",
                         "Authorization": `Bearer {{ $settings['api_key_database_gabungan'] ?? '' }}`
                     },
-                    method: 'get',
+                    method: 'POST',
                     data: function(row) {
 
                         var selectedDesa = $('#list_desa').val();
@@ -81,6 +76,7 @@
                             "page[size]": row.length,
                             "page[number]": (row.start / row.length) + 1,
                             "filter[search]": searchValue,
+                            "filter[kode_kecamatan]": {{ str_replace('.', '', $profil->kecamatan_id) }},
                             "filter[kode_desa]": selectedDesa == 'Semua' ? '' : selectedDesa,
                             "sort": (row.order[0]?.dir === "asc" ? "" : "-") + row.columns[row.order[0]
                                     ?.column]
@@ -316,7 +312,7 @@
                 } finally {
                     // Reset button state
                     const $btnExcel = $('#export-excel-btn');
-                    $btnExcel.prop('disabled', false).html('<i class="fa fa-download"></i>Export Excel');
+                    $btnExcel.prop('disabled', false).html('<i class="fa fa-upload"></i>Export Excel');
                 }
             }
 

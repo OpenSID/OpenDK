@@ -3,20 +3,19 @@
 namespace App\Services;
 
 use App\Models\Penduduk;
-use App\Models\SettingAplikasi;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class PendudukService extends BaseApiService
-{    
+{
     /**
-     * Get Unique Desa
+     * Get Unique Desa.
      */
     public function jumlahPenduduk(array $filters = [])
     {
         // Default parameter
         $defaultParams = [
             'filter[kode_kecamatan]' => str_replace('.', '', config('profil.kecamatan_id')),
+            'filter[status_dasar]' => 1,
         ];
 
         // Gabungkan parameter default dengan filter dinamis
@@ -32,7 +31,7 @@ class PendudukService extends BaseApiService
     }
 
     /**
-     * Get Unique Desa
+     * Get Unique Desa.
      */
     public function desa(array $filters = [])
     {
@@ -48,17 +47,17 @@ class PendudukService extends BaseApiService
         $data = $this->apiRequest('/api/v1/desa', $params);
 
         return collect($data)
-        ->map(function ($item) {
-            return (object)[
-                'id' => $item['id'],
-                'kode_desa' => $item['attributes']['kode_desa'] ?? null, // Ambil kode desa
-                'nama_desa' => $item['attributes']['nama_desa'] ?? null, // Ambil nama desa
-            ];
-        });
+            ->map(function ($item) {
+                return (object) [
+                    'id' => $item['id'],
+                    'kode_desa' => $item['attributes']['kode_desa'] ?? null, // Ambil kode desa
+                    'nama_desa' => $item['attributes']['nama_desa'] ?? null, // Ambil nama desa
+                ];
+            });
     }
 
     /**
-     * Export Data Penduduk
+     * Export Data Penduduk.
      */
     public function exportPenduduk($size, $number, $search)
     {
@@ -81,8 +80,8 @@ class PendudukService extends BaseApiService
             return [
                 'ID' => $item['id'],
                 'nama' => $item['attributes']['nama'] ?? '',
-                'nik' => '`' . $item['attributes']['nik'],
-                'no_kk' => '`' .$item['attributes']['keluarga']['no_kk'] ?? '',
+                'nik' => $item['attributes']['nik'] ?? '',
+                'no_kk' => $item['attributes']['keluarga']['no_kk'] ?? '',
                 'nama_desa' => $item['attributes']['config']['nama_desa'] ?? '',
                 'alamat' => $item['attributes']['alamat_sekarang'] ?? '',
                 'pendidikan' => $item['attributes']['pendidikan_k_k']['nama'] ?? '',
@@ -94,24 +93,61 @@ class PendudukService extends BaseApiService
         });
     }
 
+    public function detailPenduduk($id)
+    {
+        $data = $this->apiRequest('/api/v1/penduduk', [
+            'filter[id]' => $id,
+            'page[size]' => 1,
+        ]);
+
+        if (isset($data['attributes'])) {
+            return $data;
+        }
+
+        return $data[0] ?? null;
+    }
+
     /**
-     * Export Data Penduduk
+     * Ambil beberapa data penduduk dari database gabungan sekaligus
+     * menggunakan filter id_penduduk berupa array.
+     *
+     * @param  array<int, int|string>  $ids
+     *
+     * @return \Illuminate\Support\Collection
      */
-    public function cekPendudukNikTanggalLahir($nik, $tgl_lhr = null)
+    public function pendudukGabunganByIds(array $ids)
+    {
+        if (empty($ids)) {
+            return collect();
+        }
+
+        $data = $this->apiRequest('/api/v1/opendk/sync-penduduk-opendk', [
+            'filter[kode_kecamatan]' => str_replace('.', '', config('profil.kecamatan_id')),
+            'filter[id_penduduk]' => $ids,
+            'page[size]' => count($ids),
+        ]);
+
+        return collect($data)->filter(fn (mixed $item): bool => is_array($item));
+    }
+
+    /**
+     * Export Data Penduduk.
+     */
+    public function cekPendudukNikTanggalLahir(string $nik, $tgl_lhr = null)
     {
         try {
-            $baseUrl = $this->settings['api_server_database_gabungan'];
-        
-            $response = Http::post($baseUrl . '/api/v1/opendk/penduduk-nik-tanggalahir', [
-                'kode_kecamatan' => str_replace('.', '', config('profil.kecamatan_id')),
+            $data = $this->apiRequestPost('/api/v1/opendk/penduduk-nik-tanggalahir', [
+                'kode_kecamatan' => $this->kodeKecamatan,
                 'nik' => $nik,
                 'tanggallahir' => $tgl_lhr,
             ]);
-        
-            if ($response->successful() && $response->json('data')) {
-                return new Penduduk($response->json('data'));
+
+            if ($data) {
+                $penduduk = new Penduduk();
+                $penduduk->forceFill($data);
+                return $penduduk;
             }
-        
+
             return null;
         } catch (\Exception $e) {
             Log::error('Unexpected Error', ['message' => $e->getMessage()]);

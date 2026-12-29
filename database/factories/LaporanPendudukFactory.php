@@ -18,7 +18,9 @@ class LaporanPendudukFactory extends Factory
             'tahun' => $this->faker->year,
             'nama_file' => $this->faker->word . '.pdf',
             'id_laporan_penduduk' => $this->faker->unique()->numberBetween(1, 999999),
-            'desa_id' => DataDesa::factory(),
+            'desa_id' => function () {
+                return DataDesa::firstOrCreate(['nama' => 'Desa Contoh'], ['desa_id' => '3301011234567', 'nama' => 'Desa Contoh', 'website' => 'https://example.com', 'luas_wilayah' => 10.5])->desa_id;
+            },
             'imported_at' => $this->faker->dateTime,
         ];
     }

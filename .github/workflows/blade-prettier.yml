@@ -23,12 +23,30 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.head_ref }}
+          fetch-depth: 0
 
       - name: Install dependency
         run: npm install
 
-      - name: Pretier Blade
-        run: npm run prettier-blade
+      - name: Get changed Blade files
+        id: changed-files
+        run: |
+          BASE_SHA=${{ github.event.pull_request.base.sha }}
+          CHANGED_FILES=$(git diff --name-only $BASE_SHA HEAD -- '*.blade.php' 'resources/views/**' | tr '\n' ' ')
+          echo "files=$CHANGED_FILES" >> $GITHUB_OUTPUT
+
+      - name: Prettier Blade
+        shell: bash
+        run: |
+          CHANGED_FILES="${{ steps.changed-files.outputs.files }}"
+
+          for file in $CHANGED_FILES; do
+            if [ -f "$file" ]; then
+              npx prettier --write "$file"
+            else
+              echo "Skip deleted file: $file"
+            fi
+          done
 
       - name: Commit changes
         uses: stefanzweifel/git-auto-commit-action@v4

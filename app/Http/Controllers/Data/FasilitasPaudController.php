@@ -33,10 +33,14 @@ namespace App\Http\Controllers\Data;
 
 use App\Exports\ExportFasilitasPaud;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ImportFasilitasPaudRequest;
+use App\Http\Requests\UpdateFasilitasPaudRequest;
 use App\Imports\ImporFasilitasPaud;
 use App\Models\FasilitasPAUD;
+use App\Services\DesaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -57,12 +61,18 @@ class FasilitasPaudController extends Controller
      */
     public function getDataFasilitasPAUD()
     {
-        return DataTables::of(FasilitasPAUD::with(['desa'])->get())
+        $desa = request()->input('desa');
+        $listDesa = (new DesaService)->listDesa()->pluck('nama', 'desa_id');
+        return DataTables::of(FasilitasPAUD::when($desa && $desa !== 'Semua', function ($query) use ($desa) {
+                    return $query->where('desa_id', $desa);
+                })->with(['desa'])->get())
             ->addColumn('aksi', function ($row) {
-                $data['edit_url'] = route('data.fasilitas-paud.edit', $row->id);
-                $data['delete_url'] = route('data.fasilitas-paud.destroy', $row->id);
+                $data['edit_url'] = auth()->user()->can('access.data.fasilitas_paud.edit') ? route('data.fasilitas-paud.edit', $row->id) : null;
+                $data['delete_url'] = auth()->user()->can('access.data.fasilitas_paud.delete') ? route('data.fasilitas-paud.destroy', $row->id) : null;
 
                 return view('forms.aksi', $data);
+            })->addColumn('nama_desa', function ($row) use ($listDesa) {
+                return $row->desa->nama ?? $listDesa[$row->desa_id] ?? '-';
             })
             ->rawColumns(['aksi'])->make();
     }
@@ -87,20 +97,16 @@ class FasilitasPaudController extends Controller
      *
      * @return Response
      */
-    public function do_import(Request $request)
+    public function do_import(ImportFasilitasPaudRequest $request)
     {
-        $this->validate($request, [
-            'desa_id' => 'required|unique:das_fasilitas_paud,desa_id',
-            'file' => 'required|file|mimes:xls,xlsx,csv|max:5120',
-            'tahun' => 'required|unique:das_fasilitas_paud',
-            'semester' => 'required|unique:das_fasilitas_paud',
-        ]);
-
         try {
             (new ImporFasilitasPaud($request->only(['desa_id', 'semester', 'tahun'])))
                 ->queue($request->file('file'));
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Fasilitas PAUD import failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+            ]);
 
             return back()->with('error', 'Import data gagal.');
         }
@@ -118,7 +124,7 @@ class FasilitasPaudController extends Controller
     {
         $fasilitas = FasilitasPAUD::with(['desa'])->findOrFail($id);
         $page_title = 'Fasilitas PAUD';
-        $page_description = 'Ubah Fasilitas PAUD : Desa '.$fasilitas->desa->nama;
+        $page_description = 'Ubah Fasilitas PAUD : Desa ' . nama_desa($fasilitas->desa_id);
 
         return view('data.fasilitas_paud.edit', compact('page_title', 'page_description', 'fasilitas'));
     }
@@ -129,20 +135,16 @@ class FasilitasPaudController extends Controller
      * @param  int  $id
      * @return Response
      */
-    public function update(Request $request, $id)
+    public function update(UpdateFasilitasPaudRequest $request, $id)
     {
-        request()->validate([
-            'jumlaah_paud' => 'required',
-            'jumlah_guru_paud' => 'required',
-            'jumlah_siswa_paud' => 'required',
-            'semester' => 'required',
-            'tahun' => 'required',
-        ]);
-
         try {
-            FasilitasPAUD::findOrFail($id)->update($request->all());
+            FasilitasPAUD::findOrFail($id)->update($request->validated());
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Fasilitas PAUD update failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'fasilitas_paud_id' => $id,
+            ]);
 
             return back()->withInput()->with('error', 'Data gagal diubah!');
         }
@@ -161,7 +163,11 @@ class FasilitasPaudController extends Controller
         try {
             FasilitasPAUD::findOrFail($id)->delete();
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Fasilitas PAUD deletion failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'fasilitas_paud_id' => $id,
+            ]);
 
             return redirect()->route('data.fasilitas-paud.index')->with('error', 'Data gagal dihapus!');
         }

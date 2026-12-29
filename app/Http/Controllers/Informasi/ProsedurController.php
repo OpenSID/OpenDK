@@ -31,11 +31,12 @@
 
 namespace App\Http\Controllers\Informasi;
 
-use App\Models\Prosedur;
-use Yajra\DataTables\DataTables;
-use App\Traits\HandlesFileUpload;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProsedurRequest;
+use App\Models\Prosedur;
+use App\Traits\HandlesFileUpload;
+use Illuminate\Support\Facades\Log;
+use Yajra\DataTables\DataTables;
 
 class ProsedurController extends Controller
 {
@@ -51,16 +52,52 @@ class ProsedurController extends Controller
 
     public function getDataProsedur()
     {
-        return DataTables::of(Prosedur::select('id', 'judul_prosedur'))
-            ->addColumn('aksi', function ($row) {
-                $data['show_url'] = route('informasi.prosedur.show', $row->id);
+        return DataTables::of(Prosedur::select('id', 'judul_prosedur', 'file_prosedur', 'mime_type'))
+            ->addIndexColumn()
+            ->addColumn('jenis_file', function ($row) {
+                if ($row->file_prosedur) {
+                    $ext = strtolower(pathinfo($row->file_prosedur, PATHINFO_EXTENSION));
+                    return strtoupper($ext);
+                }
+                return '-';
+            })
+            ->addColumn('ukuran_file', function ($row) {
+                if ($row->file_prosedur) {
+                    $path = $row->file_prosedur;
+                    $filePath = null;
 
-                if (! auth()->guest()) {
-                    $data['edit_url'] = route('informasi.prosedur.edit', $row->id);
-                    $data['delete_url'] = route('informasi.prosedur.destroy', $row->id);
+                    if (file_exists(public_path($path))) {
+                        $filePath = public_path($path);
+                    } elseif (file_exists(base_path('public/' . $path))) {
+                        $filePath = base_path('public/' . $path);
+                    } else {
+                        $storagePath = storage_path('app/public/' . str_replace('storage/', '', $path));
+                        if (file_exists($storagePath)) {
+                            $filePath = $storagePath;
+                        }
+                    }
+
+                    if ($filePath && file_exists($filePath)) {
+                        $bytes = filesize($filePath);
+                        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+                        $bytes = max($bytes, 0);
+                        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+                        $pow = min($pow, count($units) - 1);
+                        $bytes /= pow(1024, $pow);
+                        return round($bytes, 2) . ' ' . $units[$pow];
+                    }
+                }
+                return '-';
+            })
+            ->addColumn('aksi', function ($row) {
+                $data['show_url'] = auth()->user()->can('access.informasi.prosedur.view') ? route('informasi.prosedur.show', $row->id) : null;
+
+                if (!auth()->guest()) {
+                    $data['edit_url'] = auth()->user()->can('access.informasi.prosedur.edit') ? route('informasi.prosedur.edit', $row->id) : null;
+                    $data['delete_url'] = auth()->user()->can('access.informasi.prosedur.delete') ? route('informasi.prosedur.destroy', $row->id) : null;
                 }
 
-                $data['download_url'] = route('informasi.prosedur.download', $row->id);
+                $data['download_url'] = auth()->user()->can('access.informasi.prosedur.export') ? route('informasi.prosedur.download', $row->id) : null;
 
                 return view('forms.aksi', $data);
             })
@@ -87,7 +124,10 @@ class ProsedurController extends Controller
             $input['mime_type'] = $request->file('file_prosedur')->getClientMimeType();
             Prosedur::create($input);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Prosedur creation failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+            ]);
 
             return back()->with('error', 'Prosedur gagal disimpan!');
         }
@@ -98,7 +138,7 @@ class ProsedurController extends Controller
     public function show(Prosedur $prosedur)
     {
         $page_title = 'Prosedur';
-        $page_description = 'Detail Prosedur : '.$prosedur->judul_prosedur;
+        $page_description = 'Detail Prosedur : ' . $prosedur->judul_prosedur;
 
         return view('informasi.prosedur.show', compact('page_title', 'page_description', 'prosedur'));
     }
@@ -106,7 +146,7 @@ class ProsedurController extends Controller
     public function edit(Prosedur $prosedur)
     {
         $page_title = 'Prosedur';
-        $page_description = 'Ubah Prosedur : '.$prosedur->judul_prosedur;
+        $page_description = 'Ubah Prosedur : ' . $prosedur->judul_prosedur;
 
         return view('informasi.prosedur.edit', compact('page_title', 'page_description', 'prosedur'));
     }
@@ -120,10 +160,14 @@ class ProsedurController extends Controller
             if ($request->hasFile('file_prosedur')) {
                 $input['mime_type'] = $request->file('file_prosedur')->getClientMimeType();
             }
-            
+
             $prosedur->update($input);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Prosedur update failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'prosedur_id' => $prosedur->id,
+            ]);
 
             return back()->with('error', 'Prosedur gagal disimpan!');
         }
@@ -136,20 +180,34 @@ class ProsedurController extends Controller
         try {
             $prosedur->delete();
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Prosedur deletion failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'prosedur_id' => $prosedur->id,
+            ]);
 
             return back()->withInput()->with('error', 'Prosedur gagal dihapus!');
         }
 
-        return redirect()->route('informasi.prosedur.index')->with('success', 'Prosedur berhasil disimpan!');
+        return redirect()->route('informasi.prosedur.index')->with('success', 'Prosedur berhasil dihapus!');
     }
 
     public function download(Prosedur $prosedur)
     {
         try {
-            return response()->download($prosedur->file_prosedur);
+            $filePath = $this->resolveSecureFilePath($prosedur->file_prosedur);
+
+            if (!$filePath) {
+                return back()->with('error', 'Dokumen prosedur tidak ditemukan');
+            }
+
+            return response()->download($filePath);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Prosedur download failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'prosedur_id' => $prosedur->id,
+            ]);
 
             return back()->with('error', 'Dokumen prosedur tidak ditemukan');
         }

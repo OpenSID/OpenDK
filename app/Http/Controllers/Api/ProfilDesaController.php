@@ -34,9 +34,24 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfilDesaRequest;
 use App\Models\DataDesa;
+use App\Services\ApiCacheInvalidator;
 
 class ProfilDesaController extends Controller
 {
+    /**
+     * Sinkronisasi identitas desa dari OpenSID.
+     *
+     * @group OpenSID Integration
+     *
+     * @bodyParam kode_desa string required Kode desa. Example: 3201012001
+     * @bodyParam website string URL website desa. Example: https://desa.example.com
+     * @bodyParam sebutan_desa string Sebutan desa. Example: Kampung
+     * @bodyParam path string Path menu profil. Example: profil/desa
+     * @response {
+     *   "status": "success",
+     *   "message": "Proses sinkronisasi identitas desa sudah selesai"
+     * }
+     */
     public function store(ProfilDesaRequest $request)
     {
         DataDesa::where('desa_id', $request->kode_desa)->update([
@@ -44,6 +59,9 @@ class ProfilDesaController extends Controller
             'sebutan_desa' => $request->sebutan_desa,
             'path' => $request->path,
         ]);
+
+        // Update lewat query tidak memicu event model, jadi cache API desa dibersihkan di sini.
+        app(ApiCacheInvalidator::class)->bersihkan(DataDesa::class);
 
         return response()->json([
             'status' => 'success',

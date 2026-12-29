@@ -31,6 +31,7 @@
 
 namespace App\Models;
 
+use App\Events\RegulasiChanged;
 use App\Traits\HandlesResourceDeletion;
 use Illuminate\Database\Eloquent\Model;
 
@@ -61,5 +62,18 @@ class Regulasi extends Model
     public function tipe()
     {
         return $this->hasOne(TipeRegulasi::class, 'id', 'tipe_regulasi');
+    }
+
+    public function getIsPdfAttribute(): bool
+    {
+        return str_contains(strtolower($this->mime_type ?? ''), 'pdf')
+            || str_ends_with(strtolower($this->file_regulasi ?? ''), '.pdf');
+    }
+
+    protected static function booted(): void
+    {
+        static::created(fn (Regulasi $regulasi) => RegulasiChanged::dispatch($regulasi));
+        static::updated(fn (Regulasi $regulasi) => RegulasiChanged::dispatch($regulasi));
+        static::deleted(fn (Regulasi $regulasi) => RegulasiChanged::dispatch($regulasi));
     }
 }

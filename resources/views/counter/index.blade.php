@@ -115,9 +115,9 @@
                                         <tr>
                                             <td>{{ $index + 1 }}</td>
                                             <td>
-                                                @if (request()->get('filter') === \App\Enums\VisitorFilterEnum::THIS_YEAR)
+                                                @if (request()->input('filter') === \App\Enums\VisitorFilterEnum::THIS_YEAR)
                                                     {{ \Carbon\Carbon::createFromFormat('Y-m', $stat->date)->translatedFormat('F Y') }}
-                                                @elseif (request()->get('filter') === \App\Enums\VisitorFilterEnum::ALL)
+                                                @elseif (request()->input('filter') === \App\Enums\VisitorFilterEnum::ALL)
                                                     {{ \Carbon\Carbon::createFromFormat('Y', $stat->date)->translatedFormat('Y') }}
                                                 @else
                                                     {{ \Carbon\Carbon::parse($stat->date)->translatedFormat('d F Y') }}

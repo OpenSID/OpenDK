@@ -21,6 +21,15 @@
         var layers = {};
 
         function showPolygon(wilayah, layerpeta, warna = '#ffffff') {
+            if (typeof wilayah === 'string' || typeof wilayah === 'number') {
+                try {
+                    wilayah = JSON.parse(wilayah);
+                } catch (e) {
+                    return;
+                }
+            }
+            if (!wilayah || wilayah.length === 0) return;
+
             var area_wilayah = JSON.parse(JSON.stringify(wilayah));
             var bounds = new Array();
 
@@ -68,7 +77,9 @@
                 path.push(layer._latlngs);
             }
 
-            layerpeta.fitBounds(bounds);
+            if (bounds.length > 0) {
+                layerpeta.fitBounds(bounds);
+            }
             document.getElementById("path").value = getLatLong("multi", path).toString();
 
         }
@@ -331,7 +342,7 @@
                             try {
                                 _path.push(layerpeta._layers[i]._latlngs);
                             } catch (e) {
-                                alert("problem with " + e + layerpeta._layers[i]);
+                                openAlert("problem with " + e + layerpeta._layers[i], "Error", "danger");
                             }
                         }
                     }
@@ -438,7 +449,7 @@
                     }).addListener(input, "change", function() {
                         var input = document.getElementById("file");
                         if (!input.files[0]) {
-                            alert("Pilih file shapefile dalam format .zip");
+                            openAlert("Pilih file shapefile dalam format .zip", "Info");
                         } else {
                             file = input.files[0];
                             fr = new FileReader();

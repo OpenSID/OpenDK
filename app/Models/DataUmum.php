@@ -31,14 +31,20 @@
 
 namespace App\Models;
 
+use App\Observers\DataUmumObserver;
+use App\Observers\WebsiteCacheObserver;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class DataUmum extends Model
 {
+    use HasFactory;
+
     // Attributes
     protected $table = 'das_data_umum';
 
     protected $fillable = [
+        'profil_id',
         'tipologi',
         'sejarah',
         'ketinggian',
@@ -110,5 +116,11 @@ class DataUmum extends Model
         }
 
         $this->attributes['path'] = $value;
+    }
+
+    protected static function booted(): void
+    {
+        static::observe(DataUmumObserver::class);
+        static::observe(WebsiteCacheObserver::class);
     }
 }

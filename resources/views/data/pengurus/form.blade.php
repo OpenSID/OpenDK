@@ -1,16 +1,9 @@
-@php
-    // dd(isset($pengurus) && !empty($pengurus))
-    // if(!$pengurus->nama) {
-    // $pengurus = '';
-    // }
-@endphp
 <div class="form-group">
     <label class="control-label col-md-3 col-sm-3 col-xs-12">Foto</label>
     <div class="col-md-6 col-sm-6 col-xs-12">
         <input type="file" name="foto" id="foto" class="form-control" accept="jpg, jpeg, png">
         <br>
-        <img src="{{ is_img($pengurus->foto ?? null) }}" id="showfoto"
-            style="max-width:400px;max-height:250px;float:left;" />
+        <img src="{{ is_img($pengurus->foto ?? null) }}" id="showfoto" style="max-width:400px;max-height:250px;float:left;" />
     </div>
 </div>
 <div class="form-group">
@@ -31,8 +24,7 @@
     </div>
 </div>
 <div class="form-group">
-    <label class="control-label col-md-3 col-sm-3 col-xs-12">Nomor Induk Kependudukan <span
-            class="required">*</span></label>
+    <label class="control-label col-md-3 col-sm-3 col-xs-12">Nomor Induk Kependudukan <span class="required">*</span></label>
 
     <div class="col-md-6 col-sm-6 col-xs-12">
         {!! html()->text('nik')->class('form-control')->required()->placeholder('Nomor Induk Kependudukan')->value(old('nik', isset($pengurus) && !empty($pengurus) ? $pengurus->nik : '')) !!}
@@ -140,15 +132,6 @@
     </div>
 
     <div class="form-group">
-        <label class="control-label col-md-3 col-sm-3 col-xs-12" for="bagan_tingkat">Bagan - Tingkat</label>
-
-        <div class="col-md-6 col-sm-6 col-xs-12">
-            {!! html()->number('bagan_tingkat')->class('form-control')->id('bagan_tingkat')->placeholder('Angka menunjukkan tingkat di bagan organisasi. Contoh: 2')->value(old('bagan_tingkat', isset($pengurus) && !empty($pengurus) ? $pengurus->bagan_tingkat : '')) !!}
-            <small class="text-muted">Gunakan angka 0 untuk tingkatan tertinggi.</small>
-        </div>
-    </div>
-
-    <div class="form-group">
         <label class="control-label col-md-3 col-sm-3 col-xs-12" for="bagan_warna">Bagan - Warna</label>
 
         <div class="col-md-6 col-sm-6 col-xs-12">
@@ -170,16 +153,6 @@
     <script>
         //color picker with addon
         $('.my-colorpicker2').colorpicker();
-
-        document.addEventListener("DOMContentLoaded", function() {
-            const inputTingkat = document.getElementById("bagan_tingkat");
-
-            inputTingkat.addEventListener("input", function() {
-                if (this.value < 0) {
-                    this.value = 0; // Paksa angka negatif menjadi 0
-                }
-            });
-        });
     </script>
 @endpush
 

@@ -36,6 +36,7 @@ use App\Http\Controllers\FrontEndController;
 use App\Models\Prosedur;
 use App\Models\Regulasi;
 use App\Models\FormDokumen;
+use Illuminate\Support\Carbon;
 use Yajra\DataTables\DataTables;
 
 class DownloadController extends FrontEndController
@@ -52,7 +53,7 @@ class DownloadController extends FrontEndController
 
     public function downloadProsedur($file)
     {
-        $getFile = Prosedur::where('judul_prosedur', str_replace('-', ' ', $file))->firstOrFail();
+        $getFile = Prosedur::findOrFail($file);
 
         return response()->download($getFile->file_prosedur);
     }
@@ -70,7 +71,7 @@ class DownloadController extends FrontEndController
 
     public function downloadRegulasi($file)
     {
-        $getFile = Regulasi::where('judul', str_replace('-', ' ', $file))->firstOrFail();
+        $getFile = Regulasi::findOrFail($file);
 
         return response()->download($getFile->file_regulasi);
     }
@@ -97,7 +98,7 @@ class DownloadController extends FrontEndController
         return DataTables::of($query)
             ->addColumn('aksi', function ($row) {
                 $data['show_url'] = asset($row->file_dokumen);
-                $data['download_url'] = route('unduhan.form-dokumen.download', $row->id);
+                $data['download_url'] = auth()->user()->can('access.unduhan.form-dokumen.export') ? route('unduhan.form-dokumen.download', $row->id) : null;
 
                 return view('forms.aksi', $data);
             })->make();
@@ -128,7 +129,7 @@ class DownloadController extends FrontEndController
         return DataTables::of($query)
             ->addColumn('aksi', function ($row) {
                 $data['show_url'] = asset($row->file_dokumen);
-                $data['download_url'] = route('unduhan.form-dokumen.download', $row->id);
+                $data['download_url'] = auth()->user()->can('access.unduhan.form-dokumen.export') ? route('unduhan.form-dokumen.download', $row->id) : null;
 
                 return view('forms.aksi', $data);
             })->make();
@@ -136,6 +137,13 @@ class DownloadController extends FrontEndController
 
     public function downloadDokumen(FormDokumen $file)
     {
+        // Terapkan filter yang sama dengan daftar publik agar dokumen yang
+        // belum dipublikasi atau sudah kedaluwarsa tidak bisa diunduh (404).
+        $isPublished = (bool) $file->is_published;
+        $isActive = $file->expired_at === null || Carbon::parse($file->expired_at)->isFuture();
+
+        abort_unless($isPublished && $isActive, 404);
+
         return response()->download($file->file_dokumen);
     }
 }

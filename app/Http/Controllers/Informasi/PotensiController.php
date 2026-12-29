@@ -31,11 +31,12 @@
 
 namespace App\Http\Controllers\Informasi;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\PotensiRequest;
 use App\Models\Potensi;
 use App\Models\TipePotensi;
 use App\Traits\HandlesFileUpload;
-use App\Http\Controllers\Controller;
-use App\Http\Requests\PotensiRequest;
+use Illuminate\Support\Facades\Log;
 use Yajra\DataTables\Facades\DataTables;
 
 class PotensiController extends Controller
@@ -46,7 +47,7 @@ class PotensiController extends Controller
     {
         $page_title = 'Potensi';
         $page_description = 'Daftar Potensi';
-        $kategoriPotensi  = TipePotensi::all();
+        $kategoriPotensi = TipePotensi::all();
 
         return view('informasi.potensi.index', compact('page_title', 'page_description', 'kategoriPotensi'));
     }
@@ -54,16 +55,19 @@ class PotensiController extends Controller
     public function getDataPotensi()
     {
         return DataTables::of(Potensi::query())
+            ->addIndexColumn()
             ->addColumn('aksi', function ($row) {
-                $data['show_url'] = route('informasi.potensi.show', $row->id);
+                $data['show_url'] = auth()->user()->can('access.informasi.potensi.view') ? route('informasi.potensi.show', $row->id) : null;
+                $data['download_url'] = auth()->user()->can('access.informasi.potensi.view') ? route('informasi.potensi.download', $row->id) : null;
 
-                if (! auth()->guest()) {
-                    $data['edit_url'] = route('informasi.potensi.edit', $row->id);
-                    $data['delete_url'] = route('informasi.potensi.destroy', $row->id);
+                if (!auth()->guest()) {
+                    $data['edit_url'] = auth()->user()->can('access.informasi.potensi.edit') ? route('informasi.potensi.edit', $row->id) : null;
+                    $data['delete_url'] = auth()->user()->can('access.informasi.potensi.delete') ? route('informasi.potensi.destroy', $row->id) : null;
                 }
 
                 return view('forms.aksi', $data);
             })
+            ->rawColumns(['aksi'])
             ->make();
     }
 
@@ -79,7 +83,7 @@ class PotensiController extends Controller
             $kategori = 'Semua';
         }
 
-        $page_description = 'Kategori Potensi : '.$kategori;
+        $page_description = 'Kategori Potensi : ' . $kategori;
 
         return view('informasi.potensi.index', compact('page_title', 'page_description', 'potensis'));
     }
@@ -95,13 +99,20 @@ class PotensiController extends Controller
     public function store(PotensiRequest $request)
     {
         try {
-            $input = $request->input();
+            $input = $request->all();
 
-            $this->handleFileUpload($request, $input, 'file_gambar', 'potensi_kecamatan/');
+            $this->handleFileUpload($request, $input, 'file_gambar', 'potensi_kecamatan');
+
+            if ($request->hasFile('file_gambar')) {
+                $input['mime_type'] = $request->file('file_gambar')->getClientMimeType();
+            }
 
             Potensi::create($input);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Potensi creation failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+            ]);
 
             return back()->withInput()->with('error', 'Simpan Event gagal!');
         }
@@ -130,11 +141,19 @@ class PotensiController extends Controller
         try {
             $input = $request->all();
 
-            $this->handleFileUpload($request, $input, 'file_gambar', 'potensi_kecamatan/');
+            $this->handleFileUpload($request, $input, 'file_gambar', 'potensi_kecamatan');
+
+            if ($request->hasFile('file_gambar')) {
+                $input['mime_type'] = $request->file('file_gambar')->getClientMimeType();
+            }
 
             $potensi->update($input);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Potensi update failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'potensi_id' => $potensi->id,
+            ]);
 
             return back()->with('error', 'Data Potensi gagal disimpan!');
         }
@@ -145,15 +164,59 @@ class PotensiController extends Controller
     public function destroy(Potensi $potensi)
     {
         try {
-            if ($potensi->delete()) {
-                unlink(base_path('public/'.$potensi->file_gambar));
+            $fileGambar = $potensi->file_gambar;
+
+            $potensi->delete();
+
+            // Kegagalan menghapus berkas tidak boleh mengubah hasil hapus data
+            // yang sudah berhasil, apalagi mengalihkan admin ke halaman lain.
+            if ($fileGambar) {
+                $path = base_path('public/' . $fileGambar);
+
+                if (is_file($path)) {
+                    try {
+                        unlink($path);
+                    } catch (\Exception $e) {
+                        Log::warning('Potensi image deletion failed', [
+                            'error' => $e->getMessage(),
+                            'user_id' => auth()->id(),
+                            'potensi_id' => $potensi->id,
+                            'file_gambar' => $fileGambar,
+                        ]);
+                    }
+                }
             }
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Potensi deletion failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'potensi_id' => $potensi->id,
+            ]);
 
-            return redirect()->route('informasi.form-dokumen.index')->with('error', 'Potensi gagal dihapus!');
+            return redirect()->route('informasi.potensi.index')->with('error', 'Potensi gagal dihapus!');
         }
 
         return redirect()->route('informasi.potensi.index')->with('success', 'Potensi Berhasil dihapus!');
+    }
+
+    public function download(Potensi $potensi)
+    {
+        try {
+            $filePath = $this->resolveSecureFilePath($potensi->file_gambar);
+
+            if (!$filePath) {
+                return back()->with('error', 'Dokumen potensi tidak ditemukan');
+            }
+
+            return response()->download($filePath);
+        } catch (\Exception $e) {
+            Log::error('Potensi download failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'potensi_id' => $potensi->id,
+            ]);
+
+            return back()->with('error', 'Dokumen potensi gagal diunduh');
+        }
     }
 }

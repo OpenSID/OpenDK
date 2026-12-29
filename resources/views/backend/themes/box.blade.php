@@ -12,7 +12,7 @@
     <div class="box-body">
         <div class="text-center">
             <center>
-                <img style="width:100%; max-height: 160px;" src="{{ url($screenshot) }}" class="img-responsive" alt="{{ $name }}">
+                <img style="width:100%; max-height: 160px;" src="{{ $screenshot ? url($screenshot) : url('img/no-image.png') }}" class="img-responsive" alt="{{ $name }}">
             </center>
         </div>
         <br>
@@ -23,7 +23,7 @@
                 <a href="{{ route('setting.themes.activate', $id) }}" class="btn btn-info btn-sm" title="Aktifkan Tema"><i class="fa fa-star-o"></i></a>
                 @include('forms.aksi', ['delete_url' => route('setting.themes.destroy', $id)])
             @endif
-            {{-- <a href="{{ route('setting.themes.opt') }}" class="btn bg-navy btn-sm" title="Pengaturan Tema"><i class="fa fa-cog"></i></a> --}}
+            <a href="{{ route('setting.themes.opt', $id) }}" class="btn bg-navy btn-sm" title="Pengaturan Tema"><i class="fa fa-cog"></i></a>
         </div>
     </div>
 

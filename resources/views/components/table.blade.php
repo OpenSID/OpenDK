@@ -1,4 +1,4 @@
-@props(['items' => null])
+@props(['items' => null, 'responsive' => true])
 
 <div class="row" style="margin-bottom: 10px;">
     <div class="col-md-12">
@@ -14,13 +14,13 @@
         </div>
         <div class="pull-right">
             <label style="display: inline-block; vertical-align: middle;">Cari:</label>
-            <x-input type="search" wire:model.live.debounce.500ms="search" placeholder="Search..."
-                style="width: 200px; display: inline-block; vertical-align: middle;" />
+            <x-input type="search" wire:model.live.debounce.500ms="search" placeholder="Search..." style="width: 200px; display: inline-block; vertical-align: middle;" />
         </div>
     </div>
 </div>
 
-<div class="table-responsive">
+{{-- Matikan "responsive" bila tabel memuat dropdown aksi, karena overflow pada wrapper akan memotong menu --}}
+<div class="{{ $responsive ? 'table-responsive' : '' }}">
     <table {{ $attributes }} {{ $attributes->merge(['class' => 'table table-striped table-bordered']) }}>
         {{ $slot }}
     </table>

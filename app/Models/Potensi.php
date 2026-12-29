@@ -31,6 +31,7 @@
 
 namespace App\Models;
 
+use App\Events\PotensiChanged;
 use App\Traits\HandlesResourceDeletion;
 use Illuminate\Database\Eloquent\Model;
 
@@ -48,6 +49,7 @@ class Potensi extends Model
         'long',
         'lat',
         'file_gambar',
+        'mime_type',
     ];
 
     /**
@@ -62,5 +64,18 @@ class Potensi extends Model
     public function tipe()
     {
         return $this->hasOne(TipePotensi::class, 'id', 'kategori_id');
+    }
+
+    public function getIsPdfAttribute(): bool
+    {
+        return str_contains(strtolower($this->mime_type ?? ''), 'pdf')
+            || str_ends_with(strtolower($this->file_gambar ?? ''), '.pdf');
+    }
+
+    protected static function booted(): void
+    {
+        static::created(fn (Potensi $potensi) => PotensiChanged::dispatch($potensi));
+        static::updated(fn (Potensi $potensi) => PotensiChanged::dispatch($potensi));
+        static::deleted(fn (Potensi $potensi) => PotensiChanged::dispatch($potensi));
     }
 }

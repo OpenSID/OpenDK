@@ -1,118 +1,88 @@
-<div class="btn-group" id="exampleToolbar" role="group">
-    @if (isset($arsip_url))
-        <a href="{{ $arsip_url }}" class="disabled" title="Arsip" data-button="edit" id="editModal">
-            <button type="button" class="btn btn-info btn-sm open_form" style="width: 40px;" data-id="{{ $arsip_url }}" title="Arsip"><i class="glyphicon glyphicon-th-list" aria-hidden="true"></i></button>
-        </a>
+<x-action-dropdown>
+    @if (!empty($show_web))
+        <li><a href="{!! $show_web !!}" target="_blank" title="Selengkapnya" data-testid="btn-lihat-web"><i class="fa fa-eye text-warning"></i> Selengkapnya</a></li>
+    @endif
+    @if (!empty($detail_url))
+        <li><a href="{!! $detail_url !!}" title="Selengkapnya" data-testid="btn-lihat"><i class="fa fa-list text-info"></i> Selengkapnya</a></li>
+    @endif
+    @if (!empty($show_url))
+        <li><a href="{!! $show_url !!}" title="Lihat" target="_blank" data-testid="btn-lihat"><i class="fa fa-eye text-warning"></i> Lihat</a></li>
+    @endif
+    @if (!empty($peta))
+        <li><a href="{!! $peta !!}" title="Peta" target="_blank"><i class="fa fa-map text-info"></i> Peta</a></li>
+    @endif
+    @if (!empty($preview_url))
+        <li><a href="javascript:void(0)" class="btn-preview-surat" data-url="{{ $preview_url }}" title="Pratinjau"><i class="fa fa-file-pdf-o text-danger"></i> Pratinjau</a></li>
     @endif
 
-    @if (isset($turun))
-        <a href="{!! empty($turun) ? 'javascript:void(0)' : $turun !!}" class="{!! empty($turun) ? 'disabled' : '' !!}" title="Pindah Posisi ke Bawah" data-button="turun">
-            <button type="button" class="btn btn-success btn-sm" style="width: 40px;"><i class="fa fa-arrow-down" aria-hidden="true"></i></button>
-        </a>
+    @if (!empty($arsip_url))
+        <li class="disabled"><a href="{{ $arsip_url }}" title="Arsip"><i class="glyphicon glyphicon-th-list text-info"></i> Arsip</a></li>
     @endif
-    @if (isset($naik))
-        <a href="{!! empty($naik) ? 'javascript:void(0)' : $naik !!}" class="{!! empty($naik) ? 'disabled' : '' !!}" title="Pindah Posisi ke Atas" data-button="naik">
-            <button type="button" class="btn btn-success btn-sm" style="width: 40px;"><i class="fa fa-arrow-up" aria-hidden="true"></i></button>
-        </a>
+
+    @if (!empty($edit_url))
+        <li><a href="{!! $edit_url !!}" title="Ubah" data-testid="btn-edit"><i class="fa fa-edit text-success"></i> Ubah</a></li>
     @endif
-    @if (isset($detail_url))
-        <a href="{!! empty($detail_url) ? 'javascript:void(0)' : $detail_url !!}" class="{!! empty($detail_url) ? 'disabled' : '' !!}" title="Selengkapnya" data-button="detail">
-            <button type="button" class="btn btn-info btn-sm" style="width: 40px;"><i class="fa fa-list fa-fw"></i></button>
-        </a>
+    @if (!empty($modal_form))
+        <li><a href="javascript:void(0)" class="open_form" data-id="{{ $modal_form }}" title="Ubah"><i class="fa fa-edit text-warning"></i> Ubah</a></li>
     @endif
-    @if (isset($show_url))
-        <a href="{!! empty($show_url) ? 'javascript:void(0)' : $show_url !!}" class="{!! empty($show_url) ? 'disabled' : '' !!}" title="Lihat" data-button="show" target="_blank">
-            <button type="button" class="btn btn-warning btn-sm" style="width: 40px;"><i class="fa fa-eye fa-fw"></i></button>
-        </a>
+    @if (!empty($reply_url))
+        <li><a href="{!! $reply_url !!}" title="Membalas"><i class="fa fa-reply text-primary"></i> Balas</a></li>
     @endif
-    @if (isset($peta))
-        <a href="{!! empty($peta) ? 'javascript:void(0)' : $peta !!}" class="{!! empty($peta) ? 'disabled' : '' !!}" title="Peta" data-button="peta" target="_blank">
-            <button type="button" class="btn btn-info btn-sm" style="width: 40px;"><i class="fa fa-map" aria-hidden="true"></i></button>
-        </a>
+
+    @if (!empty($download_url))
+        <li><a href="{!! $download_url !!}" title="Unduh" data-testid="btn-download"><i class="fa fa-download text-info"></i> Unduh</a></li>
     @endif
-    @if (isset($lock_url))
-        <a href="javascript:void(0)" class="{!! empty($lock_url) ? 'disabled' : '' !!}" title="Tidak Aktif" data-href="{!! empty($lock_url) ? 'javascript:void(0)' : $lock_url !!}" data-button="delete" id="lockModal">
-            <button type="button" class="btn btn-icon btn-info btn-sm" style="width: 40px; background-color: #252725; border-color: #252725;"><i class="fa fa-lock" aria-hidden="true"></i></button>
-        </a>
+    @if (!empty($download_zip))
+        <li><a href="{!! $download_zip !!}" title="Unduh: {{ $nama_file ?? 'Arsip' }}"><i class="glyphicon glyphicon-download-alt text-primary"></i> Unduh ZIP</a></li>
     @endif
-    @if (isset($unlock_url))
-        <a href="javascript:void(0)" class="{!! empty($unlock_url) ? 'disabled' : '' !!}" title="Aktif" data-href="{!! empty($unlock_url) ? 'javascript:void(0)' : $unlock_url !!}" data-button="delete" id="unlockModal">
-            <button type="button" class="btn btn-icon btn-info btn-sm" style="width: 40px; background-color: #1FF43E; border-color: #1FF43E;"><i class="fa fa-unlock" aria-hidden="true"></i></button>
-        </a>
+
+    {{-- Pindah posisi mengubah state, jadi dikirim sebagai POST (form), bukan link GET --}}
+    @if (!empty($turun))
+        <li>
+            <form method="POST" action="{{ $turun }}" class="m-0" data-testid="btn-turun">
+                @csrf
+                <button type="submit" title="Pindah Posisi ke Bawah" style="display:block;width:100%;padding:3px 20px;clear:both;font-weight:normal;line-height:1.42857143;color:#333;white-space:nowrap;background:none;border:0;text-align:left;"><i class="fa fa-arrow-down text-success"></i>
+                    Turun</button>
+            </form>
+        </li>
     @endif
-    @if (isset($edit_url))
-        <a href="{!! empty($edit_url) ? 'javascript:void(0)' : $edit_url !!}" class="{!! empty($edit_url) ? 'disabled' : '' !!}" title="Ubah" data-button="edit">
-            <button type="button" class="btn btn-success btn-sm" style="width: 40px;"><i class="fa fa-edit" aria-hidden="true"></i></button>
-        </a>
+    @if (!empty($naik))
+        <li>
+            <form method="POST" action="{{ $naik }}" class="m-0" data-testid="btn-naik">
+                @csrf
+                <button type="submit" title="Pindah Posisi ke Atas" style="display:block;width:100%;padding:3px 20px;clear:both;font-weight:normal;line-height:1.42857143;color:#333;white-space:nowrap;background:none;border:0;text-align:left;"><i class="fa fa-arrow-up text-success"></i>
+                    Naik</button>
+            </form>
+        </li>
     @endif
-    @if (isset($modal_form))
-        <a href="javascript:void(0)" class="disabled" title="Ubah" data-button="edit" id="editModal">
-            <button type="button" class="btn btn-warning btn-sm open_form" style="width: 40px;" data-id="{{ $modal_form }}" title="Ubah"><i class="fa fa-edit" aria-hidden="true"></i></button>
-        </a>
+
+    @if (!empty($lock_url))
+        <li><a href="javascript:void(0)" data-href="{!! $lock_url !!}" id="lockModal" title="Tidak Aktif" data-testid="btn-lock"><i class="fa fa-lock text-muted"></i> Nonaktifkan</a></li>
     @endif
-    @if (isset($reply_url))
-        <a href="{!! empty($reply_url) ? 'javascript:void(0)' : $reply_url !!}" class="{!! empty($reply_url) ? 'disabled' : '' !!}" title="Membalas" data-button="Membalas">
-            <button type="button" class="btn btn-primary btn-sm" style="width: 40px;"><i class="fa fa-reply" aria-hidden="true"></i></button>
-        </a>
+    @if (!empty($unlock_url))
+        <li><a href="javascript:void(0)" data-href="{!! $unlock_url !!}" id="unlockModal" title="Aktif" data-testid="btn-unlock"><i class="fa fa-unlock text-success"></i> Aktifkan</a></li>
     @endif
-    @if (isset($delete_url))
-        <a href="javascript:void(0)" class="{!! empty($delete_url) ? 'disabled' : '' !!}" title="Hapus" data-href="{!! empty($delete_url) ? 'javascript:void(0)' : $delete_url !!}" data-button="delete" id="deleteModal">
-            <button type="button" class="btn btn-icon btn-danger btn-sm" style="width: 40px"><i class="fa fa-trash" aria-hidden="true"></i></button>
-        </a>
+    @if (!empty($active_url))
+        <li><a href="javascript:void(0)" data-href="{!! $active_url !!}" data-method="{{ $active_method ?? 'POST' }}" id="activeModal" title="Aktif"><i class="fa fa-check text-success"></i> Aktifkan</a></li>
     @endif
-    @if (isset($active_url))
-        <a href="javascript:void(0)" class="{!! empty($active_url) ? 'disabled' : '' !!}" title="Aktif" data-href="{!! empty($active_url) ? 'javascript:void(0)' : $active_url !!}" data-button="delete" id="activeModal">
-            <button type="button" class="btn btn-icon btn-info btn-sm" style="width: 40px; background-color: #1FF43E; border-color: #1FF43E;"><i class="fa fa-check" aria-hidden="true"></i></button>
-        </a>
+    @if (!empty($agree_url))
+        <li><a href="javascript:void(0)" data-href="{!! $agree_url !!}" id="agreeModal" title="Ubah Status"><i class="fa fa-check text-success"></i> Setujui</a></li>
     @endif
-    @if (isset($suspend_url))
-        <a href="javascript:void(0)" class="{!! empty($suspend_url) ? 'disabled' : '' !!}" title="Tangguhkan" data-href="{!! empty($suspend_url) ? 'javascript:void(0)' : $suspend_url !!}" data-button="delete" id="suspendModal">
-            <button type="button" class="btn btn-icon btn-danger btn-sm" style="width: 40px; background-color: #FFA500; border-color: #FFA500;"><i class="fa fa-power-off" aria-hidden="true"></i>
-            </button>
-        </a>
+    @if (!empty($suspend_url))
+        <li><a href="javascript:void(0)" data-href="{!! $suspend_url !!}" data-method="{{ $suspend_method ?? 'POST' }}" id="suspendModal" title="Tangguhkan"><i class="fa fa-power-off text-warning"></i> Tangguhkan</a></li>
     @endif
-    @if (isset($suspend_span))
-        <a href="javascript:void(0)" class="{!! empty($suspend_span) ? 'disabled' : '' !!}" title="Tangguhkan" data-href="{!! empty($suspend_span) ? 'javascript:void(0)' : $suspend_span !!}" data-button="delete" id="suspendModal">
-            <span style="color: green;">Active</span>
-        </a>
+    @if (!empty($suspend_span))
+        <li class="disabled"><a href="javascript:void(0)" title="Tangguhkan"><span style="color: green;">Active</span></a></li>
     @endif
-    @if (isset($preview_url))
-        <button type="button" class="btn btn-danger btn-sm btn-preview-surat {!! empty($preview_url) ? 'disabled' : '' !!}" style="width: 40px; margin-right: 2px;" data-url="{{ $preview_url }}" title="Pratinjau Surat">
-            <i class="fa fa-file-pdf-o"></i>
-        </button>
+    @if (!empty($passphrase))
+        <li><a href="{!! $passphrase !!}" title="Passphrase"><i class="fa fa-key text-primary"></i> Passphrase</a></li>
     @endif
-    @if (isset($download_url))
-        <a href="{!! empty($download_url) ? 'javascript:void(0)' : $download_url !!}" class="{!! empty($download_url) ? 'disabled' : '' !!}" title="Unduh" data-button="download">
-            <button type="button" class="btn btn-info btn-sm" style="width: 40px;"><i class="fa fa-download"></i></button>
-        </a>
+    @if (!empty($anonim))
+        <li><a href="javascript:void(0)" data-href="{!! $anonim !!}" id="anonimModal" title="Identitas Pelapor"><i class="fa fa-user text-muted"></i> Identitas Pelapor</a></li>
     @endif
-    @if (isset($agree_url))
-        <a href="javascript:void(0)" class="{!! empty($agree_url) ? 'disabled' : '' !!}" title="Ubah Status" data-href="{!! empty($agree_url) ? 'javascript:void(0)' : $agree_url !!}" data-button="delete" id="agreeModal">
-            <button type="button" class="btn btn-icon btn-info btn-sm" style="width: 40px; background-color: #1FF43E; border-color: #1FF43E;"><i class="fa fa-check" aria-hidden="true"></i>
-            </button>
-        </a>
+
+    @if (!empty($delete_url))
+        <li class="divider"></li>
+        <li><a href="javascript:void(0)" data-href="{!! $delete_url !!}" id="deleteModal" title="Hapus" style="color: #dd4b39;" data-testid="btn-hapus"><i class="fa fa-trash text-danger"></i> Hapus</a></li>
     @endif
-    @if (isset($anonim))
-        <a href="javascript:void(0)" class="{!! empty($anonim) ? 'disabled' : '' !!}" title="Identitas Pelapor" data-href="{!! empty($anonim) ? 'javascript:void(0)' : $anonim !!}" data-button="delete" id="anonimModal">
-            <button type="button" class="btn btn-icon btn-info btn-sm" style="width: 40px; background-color: #252725; border-color: #252725;"><i class="fa fa-user" aria-hidden="true"></i>
-            </button>
-        </a>
-    @endif
-    @if (isset($show_web))
-        <a href="{!! empty($edit_url) ? 'javascript:void(0)' : $show_web !!}" class="{!! empty($show_web) ? 'disabled' : '' !!}" title="Selengkapnya" data-button="detail" target="_blank">
-            <button type="button" class="btn btn-warning btn-sm" style="width: 40px;"><i class="fa fa-eye" aria-hidden="true"></i></button>
-        </a>
-    @endif
-    @if (isset($passphrase))
-        <a href="{!! empty($passphrase) ? 'javascript:void(0)' : $passphrase !!}" class="{!! empty($passphrase) ? 'disabled' : '' !!}" title="Passphrase" data-button="passphrase">
-            <button type="button" class="btn btn-primary btn-sm" style="width: 40px;"><i class="fa fa-key" aria-hidden="true"></i></button>
-        </a>
-    @endif
-    @if (isset($download_zip))
-        <a href="{!! empty($download_zip) ? 'javascript:void(0)' : $download_zip !!}" class="{!! empty($download_zip) ? 'disabled' : '' !!}" title="Unduh: {{ $nama_file ?? 'Arsip' }}" data-button="download-zip">
-            <button type="button" class="btn btn-primary btn-sm" style="width: 40px;">
-                <i class="glyphicon glyphicon-download-alt" aria-hidden="true"></i>
-            </button>
-        </a>
-    @endif
-</div>
+</x-action-dropdown>

@@ -18,7 +18,7 @@
         <div class="box box-primary">
 
             <div class="box-header with-border">
-                @include('forms.btn-social', ['export_url' => route('data.laporan-penduduk.export-excel')])
+                @include('forms.btn-social', ['export_url' => auth()->user()->can('access.data.laporan_penduduk.export') ? route('data.laporan-penduduk.export-excel') : null])
             </div>
 
             <div class="box-body">
@@ -28,7 +28,7 @@
                     <table class="table table-bordered table-hover" id="datadesa-table">
                         <thead>
                             <tr>
-                                <th style="max-width: 150px;">Aksi</th>
+                                <th style="max-width: 80px;">Aksi</th>
                                 <th>{{ config('setting.sebutan_desa') }}</th>
                                 <th>Nama</th>
                                 <th>Bulan</th>
@@ -55,28 +55,21 @@
                 processing: true,
                 serverSide: true,
                 ajax: {
-                    url: `{{ $settings['api_server_database_gabungan'] ?? '' }}{{ '/api/v1/opendk/laporan-penduduk?' .
-                        http_build_query([
-                            'filter[kode_kecamatan]' => str_replace('.', '', $profil->kecamatan_id),
-                        ]) }}`,
+                    url: `{{ $settings['api_server_database_gabungan'] ?? '' }}/api/v1/opendk/laporan-penduduk-datatable`,
                     headers: {
-                        "Accept": "application/ld+json",
-                        "Content-Type": "text/json; charset=utf-8",
-                        "Authorization": `Bearer {{ $settings['api_key_database_gabungan'] ?? '' }}`
+                        "Authorization": `Bearer {{ $settings['api_key_database_gabungan'] ?? '' }}`,
                     },
-                    method: 'get',
+                    method: 'POST',
                     data: function(row) {
                         var selectedDesa = $('#list_desa').val(); // Ambil nilai kode_desa yang dipilih
-                        var searchValue = row.search.value; // Ambil nilai search dari DataTables
-
-                        // Jika searchValue dan selectedDesa kosong, ambil semua data
-                        var filterSearch = (searchValue || selectedDesa) ? (searchValue ||
-                            selectedDesa) : '';
+                        var searchValue = row.search.value; // Ambil nilai search dari DataTables                        
 
                         return {
                             "page[size]": row.length,
                             "page[number]": (row.start / row.length) + 1,
-                            "filter[search]": filterSearch == 'Semua' ? searchValue : filterSearch, // Gunakan filterSearch di sini
+                            "filter[search]": searchValue,
+                            "filter[kode_desa]": selectedDesa == 'Semua' ? '' : selectedDesa,
+                            "filter[kode_kecamatan]": {{ str_replace('.', '', $profil->kecamatan_id) }},
                             "sort": (row.order[0]?.dir === "asc" ? "" : "-") + row.columns[row.order[0]
                                     ?.column]
                                 ?.name,
@@ -106,7 +99,7 @@
                             const _url = data.attributes.path === undefined ?
                                 `{{ route('data.laporan-penduduk.export-excel.by-id', ['data' => '__DATA__']) }}`
                                 .replace('__DATA__', jsonData) :
-                                `asset('storage/laporan_penduduk')/${data.nama_file}`
+                                data.attributes.path
                             const _disabled = data.attributes.path === undefined ? 'disabled' : ''
 
                             return `<a href="${_url}" title="Unduh" data-button="download" target="_blank">

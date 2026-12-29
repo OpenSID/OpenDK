@@ -17,7 +17,7 @@
 
         <div class="box box-primary">
             <div class="box-header with-border">
-                @include('forms.btn-social', ['create_url' => route('setting.coa.create')])
+                @include('forms.btn-social', ['create_url' => auth()->user()->can('access.setting.coa.create') ? route('setting.coa.create') : null])
             </div>
             <div class="box-body">
                 <div class="box-group" id="accordion">
@@ -48,7 +48,7 @@
                                                     <td colspan="3"><strong>{{ $sub_coa->id }}</strong></td>
                                                     <td><strong>&emsp;&emsp;{{ $sub_coa->sub_name }}</strong></td>
                                                 </tr>
-                                                @foreach (\App\Models\SubSubCoa::where('sub_id', $sub_coa->id)->get() as $sub_sub_coa)
+                                                @foreach (\App\Models\SubSubCoa::where('sub_id', $sub_coa->id)->where('type_id', 4)->get() as $sub_sub_coa)
                                                     <tr>
                                                         <td class="icon-class"></td>
                                                         <td><strong>{{ 4 }}</strong></td>
@@ -102,7 +102,7 @@
                                                     <td colspan="3"><strong>{{ $sub_coa->id }}</strong></td>
                                                     <td><strong>&emsp;&emsp;{{ $sub_coa->sub_name }}</strong></td>
                                                 </tr>
-                                                @foreach (\App\Models\SubSubCoa::where('sub_id', $sub_coa->id)->get() as $sub_sub_coa)
+                                                @foreach (\App\Models\SubSubCoa::where('sub_id', $sub_coa->id)->where('type_id', 5)->get() as $sub_sub_coa)
                                                     <tr>
                                                         <td class="icon-class"></td>
                                                         <td><strong>{{ 5 }}</strong></td>
@@ -156,7 +156,7 @@
                                                     <td colspan="3"><strong>{{ $sub_coa->id }}</strong></td>
                                                     <td><strong>&emsp;&emsp;{{ $sub_coa->sub_name }}</strong></td>
                                                 </tr>
-                                                @foreach (\App\Models\SubSubCoa::where('sub_id', $sub_coa->id)->get() as $sub_sub_coa)
+                                                @foreach (\App\Models\SubSubCoa::where('sub_id', $sub_coa->id)->where('type_id', 6)->get() as $sub_sub_coa)
                                                     <tr>
                                                         <td class="icon-class"></td>
                                                         <td><strong>{{ 6 }}</strong></td>

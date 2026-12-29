@@ -23,9 +23,15 @@ trait HandlesResourceDeletion
 
         foreach ($resourceFields as $field) {
             if ($this->isDirty($field) || $deleting) {
-                $resourcePath = public_path($this->getOriginal($field));
-                if (File::exists($resourcePath)) {
-                    File::delete($resourcePath);
+                $original = $this->getOriginal($field);
+                if (blank($original)) {
+                    continue;
+                }
+
+                $resourcePath = public_path($original);
+                if (File::isFile($resourcePath) && ! File::delete($resourcePath) && $deleting) {
+                    // Hentikan penghapusan data agar baris tidak terhapus tanpa berkasnya ikut terhapus.
+                    throw new \RuntimeException('Gagal menghapus berkas: ' . $resourcePath);
                 }
             }
         }

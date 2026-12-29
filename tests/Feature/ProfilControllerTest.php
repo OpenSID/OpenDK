@@ -32,7 +32,9 @@
 use App\Models\DataDesa;
 use App\Models\DataUmum;
 use App\Models\Profil;
+use App\Models\SettingAplikasi;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Http;
 
 uses(DatabaseTransactions::class);
 
@@ -295,4 +297,90 @@ test('rate limiting configuration values', function () {
     $rateLimitHeader = $response->headers->get('X-RateLimit-Limit');
     expect($rateLimitHeader)->not->toBeNull()
         ->and(is_numeric($rateLimitHeader))->toBeTrue();
+});
+
+test('letak geografis page passes data_umum to the view', function () {
+    $response = $this->get(route('profil.letak-geografis'));
+
+    $response->assertStatus(200);
+    $response->assertViewHas('data_umum');
+});
+
+test('letak geografis gabungan page renders polygon path from data_umum', function () {
+    Http::fake([
+        '*' => Http::response(['data' => []], 200),
+    ]);
+
+    SettingAplikasi::updateOrCreate(
+        ['key' => 'sinkronisasi_database_gabungan'],
+        ['value' => '1']
+    );
+
+    $data_umum = DataUmum::first();
+
+    $response = $this->get(route('profil.letak-geografis'));
+
+    $response->assertStatus(200);
+    $response->assertViewIs('pages.profil.gabungan.letakgeografis');
+    $response->assertViewHas('data_umum', function ($viewDataUmum) use ($data_umum) {
+        return $viewDataUmum !== null
+            && (int) $viewDataUmum->id === (int) $data_umum->id
+            && $viewDataUmum->path === $data_umum->path;
+    });
+});
+
+test('letak geografis gabungan page renders when polygon path is empty', function () {
+    Http::fake([
+        '*' => Http::response(['data' => []], 200),
+    ]);
+
+    SettingAplikasi::updateOrCreate(
+        ['key' => 'sinkronisasi_database_gabungan'],
+        ['value' => '1']
+    );
+
+    DataUmum::query()->update(['path' => null]);
+
+    $response = $this->get(route('profil.letak-geografis'));
+
+    $response->assertStatus(200);
+    $response->assertViewIs('pages.profil.gabungan.letakgeografis');
+    $response->assertViewHas('data_umum', function ($viewDataUmum) {
+        return $viewDataUmum === null || $viewDataUmum->path === null;
+    });
+});
+
+test('letak geografis gabungan meng-escape nama desa dan path terhadap penutupan tag script', function () {
+    \Illuminate\Support\Facades\Cache::flush();
+
+    Http::fake([
+        '*' => Http::response([
+            'data' => [
+                [
+                    'attributes' => [
+                        'kode_desa' => '3171012001',
+                        'nama_desa' => 'Desa </script><script>alert(1)</script>',
+                        'path' => [[106.8, -6.2], [106.9, -6.2], [106.9, -6.3]],
+                    ],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    SettingAplikasi::updateOrCreate(
+        ['key' => 'sinkronisasi_database_gabungan'],
+        ['value' => '1']
+    );
+
+    DataUmum::query()->update([
+        'path' => json_encode([['label' => '</script><script>alert(2)</script>']]),
+    ]);
+
+    $response = $this->get(route('profil.letak-geografis'));
+
+    $response->assertStatus(200);
+    expect($response->getContent())
+        ->not->toContain('</script><script>alert(1)</script>')
+        ->not->toContain('</script><script>alert(2)</script>')
+        ->toContain('u003C');
 });

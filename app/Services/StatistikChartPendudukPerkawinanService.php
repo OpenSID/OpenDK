@@ -46,12 +46,12 @@ class StatistikChartPendudukPerkawinanService extends BaseApiService
                 $filters = [
                     'filter[id]' => 'status-perkawinan',
                     'filter[tahun]' => $year,
-                    'filter[kecamatan]' => $this->kodeKecamatan,
+                    'filter[kode_kecamatan]' => $this->kodeKecamatan,
                 ];
                 if ($did != 'Semua') {
                     $filters['filter[desa]'] = $did;
                 }
-                $response = $this->apiRequest('/api/v1/statistik-web/penduduk', $filters);
+                $response = $this->apiCached('/api/v1/statistik-web/penduduk', $filters);
                 foreach ($response as $key => $item) {
                     if (in_array($item['id'], [LabelStatistik::Total, LabelStatistik::Jumlah, LabelStatistik::BelumMengisi])) {
                         continue;

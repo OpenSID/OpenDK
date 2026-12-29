@@ -16,16 +16,18 @@
 
         <div class="box box-primary">
             <div class="box-header with-border">
-                @include('forms.btn-social', ['create_url' => route('informasi.prosedur.create')])
+                @include('forms.btn-social', ['create_url' => auth()->user()->can('access.informasi.prosedur.create') ? route('informasi.prosedur.create') : null])
             </div>
             <!-- /.box-header -->
             <div class="box-body">
                 <div class="table-responsive">
-                    <table class="table table-striped table-bordered" id="prosedur-table">
+                    <table class="table table-striped table-bordered" id="prosedur-table" data-testid="table-informasi">
                         <thead>
                             <tr>
-                                <th style="max-width: 150px;">Aksi</th>
+                                <th style="max-width: 80px;">Aksi</th>
                                 <th>Judul Prosedur </th>
+                                <th>Jenis File</th>
+                                <th>Ukuran File</th>
                             </tr>
                         </thead>
                     </table>
@@ -42,7 +44,7 @@
         $(document).ready(function() {
             var data = $('#prosedur-table').DataTable({
                 processing: true,
-                serverSide: false,
+                serverSide: true,
                 ajax: "{!! route('informasi.prosedur.getdata') !!}",
                 columns: [{
                         data: 'aksi',
@@ -55,6 +57,18 @@
                         data: 'judul_prosedur',
                         name: 'judul_prosedur'
                     },
+                    {
+                        data: 'jenis_file',
+                        name: 'jenis_file',
+                        searchable: false,
+                        orderable: false
+                    },
+                    {
+                        data: 'ukuran_file',
+                        name: 'ukuran_file',
+                        searchable: false,
+                        orderable: false
+                    }
                 ],
                 order: [
                     [1, 'asc']

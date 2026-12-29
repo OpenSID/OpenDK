@@ -29,6 +29,26 @@
                                 <td id="sumber-dana">Loading...</td>
                             </tr>
                             <tr>
+                                <td>Anggaran</td>
+                                <td>:</td>
+                                <td id="anggaran">Loading...</td>
+                            </tr>
+                            <tr>
+                                <td>Volume</td>
+                                <td>:</td>
+                                <td id="volume">Loading...</td>
+                            </tr>
+                            <tr>
+                                <td>Tahun</td>
+                                <td>:</td>
+                                <td id="tahun">Loading...</td>
+                            </tr>
+                            <tr>
+                                <td>Pelaksana</td>
+                                <td>:</td>
+                                <td id="pelaksana">Loading...</td>
+                            </tr>
+                            <tr>
                                 <td>Lokasi Pembangunan</td>
                                 <td>:</td>
                                 <td id="lokasi-pembangunan">Loading...</td>
@@ -80,13 +100,38 @@
                 success: function(response) {
                     if (response.data) {
                         $('#nama-kegiatan').text(response.data.attributes.judul);
-                        $('#sumber-dana').text(response.data.attributes.sumber_dana);
+
+                        // Format sumber_dana jika berupa JSON array
+                        var sumberDana = response.data.attributes.sumber_dana;
+                        if (sumberDana) {
+                            try {
+                                var parsed = JSON.parse(sumberDana);
+                                if (Array.isArray(parsed)) {
+                                    var html = '';
+                                    parsed.forEach(function(s) {
+                                        html += '<span class="label label-primary" style="margin-right:3px">' + s + '</span> ';
+                                    });
+                                    $('#sumber-dana').html(html);
+                                } else {
+                                    $('#sumber-dana').text(sumberDana);
+                                }
+                            } catch (e) {
+                                $('#sumber-dana').text(sumberDana);
+                            }
+                        } else {
+                            $('#sumber-dana').text('-');
+                        }
+
                         $('#lokasi-pembangunan').text(response.data.attributes.lokasi);
                         $('#keterangan').text(response.data.attributes.keterangan);
+                        $('#anggaran').text('Rp. ' + Number(response.data.attributes.anggaran).toLocaleString('id-ID') ?? '-');
+                        $('#volume').text(response.data.attributes.volume ?? '-');
+                        $('#tahun').text(response.data.attributes.tahun_anggaran ?? '-');
+                        $('#pelaksana').text(response.data.attributes.pelaksana_kegiatan ?? '-');
                     }
                 },
                 error: function() {
-                    $('#nama-kegiatan, #sumber-dana, #lokasi-pembangunan, #keterangan').text(
+                    $('#nama-kegiatan, #sumber-dana, #anggaran, #volume, #tahun, #pelaksana, #lokasi-pembangunan, #keterangan').text(
                         "Error loading data");
                 }
             });
@@ -96,13 +141,11 @@
                 processing: true,
                 serverSide: true,
                 ajax: {
-                    url: `{{ $settings['api_server_database_gabungan'] ?? '' }}/api/v1/opendk/pembangunan-rincian/${idPembangunan}/${kodeDesa}`,
+                    url: `{{ $settings['api_server_database_gabungan'] ?? '' }}/api/v1/opendk/pembangunan-rincian-datatable/${idPembangunan}/${kodeDesa}`,
                     headers: {
-                        "Accept": "application/ld+json",
-                        "Content-Type": "application/json; charset=utf-8",
                         "Authorization": `Bearer {{ $settings['api_key_database_gabungan'] ?? '' }}`
                     },
-                    method: 'GET',
+                    method: 'POST',
                     dataSrc: function(json) {
                         json.recordsTotal = json.meta.pagination.total;
                         json.recordsFiltered = json.meta.pagination.total;

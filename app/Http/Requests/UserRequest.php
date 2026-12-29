@@ -31,7 +31,6 @@
 
 namespace App\Http\Requests;
 
-use App\Rules\Password;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UserRequest extends FormRequest
@@ -58,7 +57,12 @@ class UserRequest extends FormRequest
             $password = '';
         } else {
             $id = '';
-            $password = ['required', 'min:8', 'max:32', new Password()];
+            $password = [
+                'required',
+                'min:8',
+                'max:32',
+                'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/'
+            ];
         }
 
         return [
@@ -68,7 +72,7 @@ class UserRequest extends FormRequest
             'telegram_id' => 'nullable|string|max:100',
             'password' => $password,
             'address' => 'required',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048|valid_file',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png' . (\App\Services\FileUploadService::isLimitEnabled() ? '|max:2048' : '') . '|valid_file',
             'pengurus_id' => 'nullable|integer',
         ];
     }

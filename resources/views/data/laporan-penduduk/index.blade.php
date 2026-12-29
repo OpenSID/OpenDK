@@ -20,9 +20,9 @@
                 <div class="box box-primary">
                     <div class="box-header with-border">
                         @include('forms.btn-social', [
-                            'import_url' => route('data.laporan-penduduk.import'),
+                            'import_url' => auth()->user()->can('access.data.laporan_penduduk.import') ? route('data.laporan-penduduk.import') : null,
                         ])
-                        @include('forms.btn-social', ['export_url' => route('data.laporan-penduduk.export-excel')])
+                        @include('forms.btn-social', ['export_url' => auth()->user()->can('access.data.laporan_penduduk.export') ? route('data.laporan-penduduk.export-excel') : null])
                     </div>
 
                     <!-- /.box-header -->
@@ -66,8 +66,12 @@
                 serverSide: true,
                 ajax: {
                     url: "{!! route('data.laporan-penduduk.getdata') !!}",
+                    type: "POST",
                     data: function(d) {
-                        d.desa = $('#list_desa').val();
+                        var desaId = $('#list_desa').val();
+                        if (desaId && desaId != 'Semua') {
+                            d.desa = desaId;
+                        }
                     }
                 },
                 columns: [{

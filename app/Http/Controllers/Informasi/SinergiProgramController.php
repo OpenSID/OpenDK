@@ -37,6 +37,8 @@ use Yajra\DataTables\DataTables;
 use App\Traits\HandlesFileUpload;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SinergiProgramRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class SinergiProgramController extends Controller
 {
@@ -57,14 +59,19 @@ class SinergiProgramController extends Controller
         if ($request->ajax()) {
             return DataTables::of(SinergiProgram::all())
                 ->addIndexColumn()
-                ->addColumn('aksi', function ($row) {
+                ->addColumn('aksi', function ($row) {                    
                     $data['show_web'] = $row->url;
 
-                    if (! auth()->guest()) {
-                        $data['edit_url'] = route('informasi.sinergi-program.edit', $row->id);
-                        $data['delete_url'] = route('informasi.sinergi-program.destroy', $row->id);
+                    if (!auth()->guest()) {
+                        $data['edit_url'] = auth()->user()->can('access.informasi.sinergi_program.edit') ? route('informasi.sinergi-program.edit', $row->id) : null;
+                        $data['delete_url'] = auth()->user()->can('access.informasi.sinergi_program.delete') ? route('informasi.sinergi-program.destroy', $row->id) : null;
                         $data['naik'] = route('informasi.sinergi-program.urut', [$row->id, -1]);
-                        $data['turun'] = route('informasi.sinergi-program.urut', [$row->id, 1]);
+                        $data['turun'] = route('informasi.sinergi-program.urut', [$row->id, 1]);                        
+                        if ($row->status == 0) {
+                            $data['unlock_url'] = route('informasi.sinergi-program.status', $row->id);
+                        } else {
+                            $data['lock_url'] = route('informasi.sinergi-program.status', $row->id);
+                        }
                     }
 
                     return view('forms.aksi', $data);
@@ -79,7 +86,7 @@ class SinergiProgramController extends Controller
                 ->editColumn('gambar', function ($row) {
                     return '<img src="' . asset($row->gambar) . '" style="max-width:100px; max-height:60px;"/>';
                 })
-                ->rawColumns(['status'])
+                ->rawColumns(['status', 'aksi'])
                 ->escapeColumns([])
                 ->make(true);
         }
@@ -111,7 +118,10 @@ class SinergiProgramController extends Controller
             $this->handleFileUpload($request, $input, 'gambar', 'sinergi/');
             SinergiProgram::create($input);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Sinergi Program creation failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+            ]);
 
             return back()->with('error', 'Sinergi Program gagal disimpan!');
         }
@@ -135,7 +145,11 @@ class SinergiProgramController extends Controller
 
             $sinergi->update($input);
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Sinergi Program update failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'sinergi_id' => $sinergi->id,
+            ]);
 
             return back()->withInput()->with('error', 'Sinergi Program gagal diubah!');
         }
@@ -154,7 +168,11 @@ class SinergiProgramController extends Controller
         try {
             $sinergi->delete();
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Sinergi Program deletion failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'sinergi_id' => $sinergi->id,
+            ]);
 
             return redirect()->route('informasi.sinergi-program.index')->with('error', 'Sinergi Program gagal dihapus!');
         }
@@ -164,22 +182,62 @@ class SinergiProgramController extends Controller
 
     public function urut(SinergiProgram $sinergi, $urutan)
     {
+        // Hanya arah naik (-1) dan turun (1) yang diizinkan
+        if (!in_array((int) $urutan, [-1, 1], true)) {
+            abort(404);
+        }
+        $urutan = (int) $urutan;
+
         try {
-            if ($urutan == -1 && SinergiProgram::min('urutan') == $sinergi->urutan) {
-                return redirect()->route('informasi.sinergi-program.index')->with('error', 'Urutan Sinergi Program sudah berada diurutan pertama!');
-            } elseif ($urutan == 1 && SinergiProgram::max('urutan') == $sinergi->urutan) {
-                return redirect()->route('informasi.sinergi-program.index')->with('error', 'Urutan Sinergi Program sudah berada diurutan terakhir!');
-            } else {
+            DB::transaction(function () use ($sinergi, $urutan) {
+                // Kunci baris agar dua perubahan urutan tidak saling bertabrakan
+                $sinergi = SinergiProgram::whereKey($sinergi->id)->lockForUpdate()->firstOrFail();
+
+                if ($urutan == -1 && SinergiProgram::min('urutan') == $sinergi->urutan) {
+                    throw new \DomainException('Urutan Sinergi Program sudah berada diurutan pertama!');
+                }
+                if ($urutan == 1 && SinergiProgram::max('urutan') == $sinergi->urutan) {
+                    throw new \DomainException('Urutan Sinergi Program sudah berada diurutan terakhir!');
+                }
+
                 $perubahan = $sinergi->urutan + $urutan;
                 SinergiProgram::where('urutan', $perubahan)->update(['urutan' => $sinergi->urutan]);
                 $sinergi->update(['urutan' => $perubahan]);
-            }
+            });
+        } catch (\DomainException $e) {
+            return redirect()->route('informasi.sinergi-program.index')->with('error', $e->getMessage());
         } catch (\Exception $e) {
-            report($e);
+            Log::error('Sinergi Program urutan change failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'sinergi_id' => $sinergi->id,
+            ]);
 
             return redirect()->route('informasi.sinergi-program.index')->with('error', 'Urutan Sinergi Program gagal diubah!');
         }
 
         return redirect()->route('informasi.sinergi-program.index')->with('success', 'Urutan Sinergi Program berhasil diubah!');
+    }
+
+    public function status(SinergiProgram $sinergi)
+    {
+        try {
+            $sinergi->update([
+                'status' => $sinergi->status == 1 ? 0 : 1,
+            ]);
+
+            flash()->success(trans('general.active-success'));
+
+            return redirect()->route('informasi.sinergi-program.index');
+        } catch (\Exception $e) {
+            Log::error('Sinergi Program status change failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'sinergi_program_id' => $sinergi->id,
+            ]);
+            flash()->success(trans('general.active-error'));
+
+            return redirect()->route('informasi.sinergi-program.index');
+        }
     }
 }

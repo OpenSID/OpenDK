@@ -49,7 +49,6 @@ class KomplainApiRepository extends BaseApiRepository
             AllowedFilter::exact('id'),
             AllowedFilter::exact('status'),
             AllowedFilter::exact('kategori'),
-            AllowedFilter::exact('nik'),
             AllowedFilter::exact('komplain_id'),
             AllowedFilter::callback('search', function($query, $value){                
                 $query->where('judul', 'LIKE', '%'.$value.'%')
@@ -57,7 +56,7 @@ class KomplainApiRepository extends BaseApiRepository
             }),
         ];
         $this->allowedSorts = ['created_at', 'updated_at', 'judul', 'id'];
-        $this->allowedIncludes = ['kategori_komplain', 'penduduk', 'jawabs'];
+        $this->allowedIncludes = ['kategori_komplain', 'jawabs'];
         $this->defaultSort = '-created_at';
     }
     
@@ -101,10 +100,17 @@ class KomplainApiRepository extends BaseApiRepository
             $attachmentKey = 'lampiran' . $i;
             if (isset($attachments[$attachmentKey]) && $attachments[$attachmentKey] instanceof \Illuminate\Http\UploadedFile) {
                 $lampiran = $attachments[$attachmentKey];
-                $fileName = $lampiran->getClientOriginalName();
-                $path = 'storage/komplain/'.$komplain->komplain_id.'/';
-                $lampiran->move($path, $fileName);
-                $komplain->{$attachmentKey} = $path.$fileName;
+                $directory = 'storage/komplain/'.$komplain->komplain_id.'/';
+                
+                // Use FileUploadService for secure file upload
+                $fileUploadService = new \App\Services\FileUploadService();
+                
+                // Define allowed MIME types for image uploads
+                $allowedMimes = \App\Services\FileUploadService::getAllowedMimes('image');
+                
+                // Upload file securely
+                $path = $fileUploadService->uploadSecure($lampiran, $directory, $allowedMimes);
+                $komplain->{$attachmentKey} = $path;
             }
         }
         

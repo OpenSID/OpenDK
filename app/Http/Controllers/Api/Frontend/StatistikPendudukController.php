@@ -32,10 +32,12 @@
 namespace App\Http\Controllers\Api\Frontend;
 
 use App\Repositories\StatistikPendudukApiRepository;
+use App\Services\CacheService;
+use App\Services\StatistikPendudukService;
+use App\Support\StatistikFailureTracker;
 use App\Transformers\StatistikPendudukTransformer;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\Request;
 use Spatie\Fractal\Fractal;
 
 /**
@@ -43,6 +45,7 @@ use Spatie\Fractal\Fractal;
  *     version="1.0.0",
  *     title="OpenDK Desa API",
  *     description="API untuk mengakses data profil dengan Spatie Query Builder filtering dan sorting",
+ *
  *     @OA\Contact(
  *         name="OpenDK Development Team",
  *         email="dev@opendesa.id"
@@ -74,24 +77,31 @@ class StatistikPendudukController extends BaseController
      *     summary="Get statistik penduduk",
      *     description="Retrieve statistik penduduk data with dashboard metrics and various charts",
      *     tags={"Statistik Penduduk"},
+     *
      *     @OA\Parameter(
      *         name="filter[kategori]",
      *         in="query",
      *         description="Category for filtering",
      *         required=false,
+     *
      *         @OA\Schema(type="string", default="Semua")
      *     ),
+     *
      *     @OA\Parameter(
      *         name="filter[tahun]",
      *         in="query",
      *         description="Year for filtering",
      *         required=false,
+     *
      *         @OA\Schema(type="string", default="2025")
      *     ),
+     *
      *     @OA\Response(
      *         response=200,
      *         description="Successful operation",
+     *
      *         @OA\JsonContent(
+     *
      *             @OA\Property(property="data", type="array", @OA\Items(
      *                 type="object",
      *                 @OA\Property(property="type", type="string", example="statistik-penduduk"),
@@ -150,10 +160,13 @@ class StatistikPendudukController extends BaseController
      *             )
      *         )
      *     ),
+     *
      *     @OA\Response(
      *         response=500,
      *         description="Server error",
+     *
      *         @OA\JsonContent(
+     *
      *             @OA\Property(property="message", type="string", example="Internal server error")
      *         )
      *     )
@@ -162,29 +175,101 @@ class StatistikPendudukController extends BaseController
     public function index(Request $request): Fractal|JsonResponse
     {
         $params = $request->only(['page', 'filter', 'search', 'sort', 'order', 'include','desa','tahun']);
-        $cacheKey = $this->getCacheKey('index', $params);        
-        return Cache::remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
-            $desa = $request->get('desa', 'Semua');
-            $tahun = $request->get('tahun', date('Y'));            
-            return $this->fractal($this->repository->data($desa, $tahun), new StatistikPendudukTransformer(), 'statistik-penduduk');    
-        });
+        $cacheKey = $this->getCacheKey('index', $params);
+
+        if (($hit = app(CacheService::class)->get($cacheKey)) !== null) {
+            return $hit;
+        }
+
+        $desa = $request->input('desa', 'Semua');
+        $tahun = $request->input('tahun', date('Y'));
+
+        StatistikFailureTracker::reset();
+        $respons = $this->fractal($this->repository->data($desa, $tahun), new StatistikPendudukTransformer(), 'statistik-penduduk');
+
+        if (StatistikFailureTracker::adaGagal()) {
+            // Data sebagian: jangan simpan ke cache halaman, dan beri tanda ke tampilan.
+            return $respons->respond(200, ['X-Statistik-Parsial' => '1']);
+        }
+
+        app(CacheService::class)->put($cacheKey, $respons, $this->getCacheDuration(), $this->prefix, 'statistik_penduduk');
+
+        return $respons;
     }
-    
+
+    /**
+     * Ringkasan penduduk per desa untuk satu tahun: total, laki-laki, dan perempuan.
+     *
+     * Dipakai daftar desa di halaman depan. Satu permintaan menggantikan satu permintaan per desa
+     * ke endpoint statistik-penduduk, sehingga tidak ikut menghitung dashboard dan grafik.
+     *
+     * @group Statistik Penduduk
+     *
+     * @queryParam tahun integer Tahun data. Bila kosong, memakai tahun berjalan. Contoh: 2024
+     *
+     * @response 200 {
+     *   "data": [
+     *     {"type": "statistik-penduduk-desa", "id": "3301012001", "attributes": {"kode_desa": "3301012001", "total": 22, "lk": 10, "pr": 12}}
+     *   ],
+     *   "meta": {"tahun": 2024}
+     * }
+     */
+    public function ringkasanDesa(Request $request, StatistikPendudukService $service): JsonResponse
+    {
+        $request->validate(['tahun' => ['nullable', 'digits:4']]);
+        $tahun = (int) $request->input('tahun', date('Y'));
+        $cacheKey = $this->getCacheKey('ringkasanDesa', ['tahun' => $tahun]);
+
+        if (($hit = app(CacheService::class)->get($cacheKey)) !== null) {
+            return response()->json($hit);
+        }
+
+        StatistikFailureTracker::reset();
+        $ringkasan = $service->ringkasanPerDesa($tahun);
+
+        $payload = [
+            'data' => collect($ringkasan)->map(fn (array $baris) => [
+                'type' => 'statistik-penduduk-desa',
+                'id' => $baris['kode_desa'],
+                'attributes' => $baris,
+            ])->values()->all(),
+            'meta' => ['tahun' => $tahun],
+        ];
+
+        if (StatistikFailureTracker::adaGagal()) {
+            // Data sebagian atau kosong karena gangguan: jangan simpan ke cache, beri tanda ke tampilan.
+            return response()->json($payload, 200, ['X-Statistik-Parsial' => '1']);
+        }
+
+        app(CacheService::class)->put($cacheKey, $payload, $this->getCacheDuration(), $this->prefix, 'statistik_penduduk');
+
+        return response()->json($payload);
+    }
+
+    /**
+     * Daftar tahun yang tersedia untuk data statistik penduduk.
+     *
+     * @group Statistik Penduduk
+     *
+     * @response {
+     *   "data": [{"type": "tahun", "attributes": [2019, 2020, 2021, 2022, 2023, 2024, 2025]}]
+     * }
+     */
     public function listYear(Request $request): Fractal|JsonResponse
     {
         $params = $request->only(['page', 'filter', 'search', 'sort', 'order', 'include']);
         $cacheKey = $this->getCacheKey('listYear', $params);
-        return Cache::remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
-            return response()->json([                
-                "data" => [
+        return app(CacheService::class)->remember($cacheKey, $this->getCacheDuration(), function () use ($request) {
+            return response()->json([
+                'data' => [
                     [
-                        "type" => "tahun",                        
-                        "attributes" => [
+                        'type' => 'tahun',
+                        'attributes' => [
                             $this->repository->yearsList()
                         ]
-                    ]                    
+                    ]
                 ]
             ]);
-        });
+        }, $this->prefix, 'statistik_penduduk');
     }
 }

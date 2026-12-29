@@ -29,24 +29,24 @@
  * @link       https://github.com/OpenSID/opendk
  */
 
-use App\Models\DataDesa;
+use App\Http\Controllers\Helpers\Parsedown;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\Themes;
+use Hexadog\ThemesManager\Facades\ThemesManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use voku\helper\AntiXSS;
-use willvincent\Feeds\Facades\FeedsFacade;
 
-/**
+/*
  * Parsing url image dari rss feed description
  *
  * @param  string  $content
  * @return string
  */
-if (!function_exists('get_tag_image')) {
+if (! function_exists('get_tag_image')) {
     function get_tag_image(string $content)
     {
         if (preg_match('/<img.+?src="(.+?)"/', $content, $match)) {
@@ -58,10 +58,11 @@ if (!function_exists('get_tag_image')) {
 }
 
 /**
- * { function_description }
+ * { function_description }.
  *
  * @param      <type>  $parent_id  The parent identifier
- * @return     <type>  ( description_of_the_return_value )
+ *
+ * @return <type>  ( description_of_the_return_value )
  */
 function define_child($parent_id)
 {
@@ -71,26 +72,37 @@ function define_child($parent_id)
 }
 
 /**
- * { function_description }
+ * { function_description }.
  *
  * @param      <type>  $id          The identifier
  * @param      <type>  $permission  The permission
- * @return     <type>  ( description_of_the_return_value )
+ *
+ * @return <type>  ( description_of_the_return_value )
  */
 function permission_val($id, $permission)
 {
-    $role = Role::findOrFail($id);
-    $format = json_decode(json_encode($role), true);
-    $result = (isset($format['permissions'][$permission]) && $format['permissions'][$permission] != '' ? 1 : 0);
+    try {
+        $role = Role::findOrFail($id);
 
-    return $result;
+        return $role->hasPermissionTo($permission) ? 1 : 0;
+    } catch (Exception $e) {
+        return 0;
+    }
+}
+
+function permission_name($name)
+{
+    $translated = trans("permissions.{$name}");
+
+    return $translated !== "permissions.{$name}" ? $translated : $name;
 }
 
 /**
- * Generate Password
+ * Generate Password.
  *
- * @param  int  $length Length Character
- * @return     string   voucher
+ * @param  int  $length  Length Character
+ *
+ * @return string voucher
  */
 function generate_password($length = 6)
 {
@@ -111,7 +123,7 @@ function generate_password($length = 6)
 }
 
 /**
- * Respon Meta
+ * Respon Meta.
  *
  * @param      <type>  $message  The message
  */
@@ -134,7 +146,7 @@ function convert_xml_to_array($filename)
         $array = json_decode($json, true);
 
         return $array;
-    } catch (\Exception $e) {
+    } catch (Exception $e) {
         \Log::info([
             'ERROR MESSAGE' => $e->getMessage(),
             'LINE' => $e->getLine(),
@@ -161,7 +173,7 @@ function random_color_part()
 
 function random_color()
 {
-    return random_color_part() . random_color_part() . random_color_part();
+    return random_color_part().random_color_part().random_color_part();
 }
 
 function years_list()
@@ -293,14 +305,16 @@ function is_wajib_ktp($umur, $status_kawin)
     if ($umur === null) {
         return null;
     }
-    $wajib_ktp = (($umur > 16) or (!empty($status_kawin) and $status_kawin != 1));
+    $wajib_ktp = (($umur > 16) or (! empty($status_kawin) and $status_kawin != 1));
 
     return $wajib_ktp;
 }
 
 function isThumbnail($url = null, $img = '/img/no-image.png')
 {
-    return !empty($url) && Storage::disk('public')->exists($url) ? Storage::disk('public')->url($url) : asset($img);
+    $url = trim($url ?? '');
+
+    return ! empty($url) && Storage::disk('public')->exists($url) ? asset('storage/' . ltrim($url, '/')) : asset($img);
 }
 
 function is_img($url = null, $img = '/img/no-image.png')
@@ -315,11 +329,11 @@ function is_logo($url = '', $file = '/img/logo.png')
 
 function is_user($url = null, $sex = 1, $pengurus = null)
 {
-    if ($url && !$pengurus) {
-        $url = 'storage/penduduk/foto/' . $url;
+    if ($url && ! $pengurus) {
+        $url = 'storage/penduduk/foto/'.$url;
     }
 
-    $default = 'img/pengguna/' . (($sex == 2) ? 'wuser.png' : 'kuser.png');
+    $default = 'img/pengguna/'.(($sex == 2) ? 'wuser.png' : 'kuser.png');
 
     return is_img($url, $default);
 }
@@ -327,7 +341,7 @@ function is_user($url = null, $sex = 1, $pengurus = null)
 function avatar($foto)
 {
     if ($foto) {
-        $foto = 'storage/user/' . $foto;
+        $foto = 'storage/user/'.$foto;
     }
 
     $default = 'bower_components/admin-lte/dist/img/user2-160x160.jpg';
@@ -335,14 +349,14 @@ function avatar($foto)
     return is_img($foto, $default);
 }
 
-if (!function_exists('divnum')) {
+if (! function_exists('divnum')) {
     function divnum($numerator, $denominator)
     {
         return $denominator == 0 ? 0 : ($numerator / $denominator);
     }
 }
 
-if (!function_exists('format_number_id')) {
+if (! function_exists('format_number_id')) {
     function format_number_id($inp = 0)
     {
         return number_format($inp, 2, ',', '.');
@@ -356,35 +370,35 @@ function terbilang($angka)
 
     $terbilang = '';
     if ($angka < 12) {
-        $terbilang = ' ' . $baca[$angka];
+        $terbilang = ' '.$baca[$angka];
     } elseif ($angka < 20) {
-        $terbilang = terbilang($angka - 10) . ' Belas';
+        $terbilang = terbilang($angka - 10).' Belas';
     } elseif ($angka < 100) {
-        $terbilang = terbilang($angka / 10) . ' Puluh' . terbilang($angka % 10);
+        $terbilang = terbilang($angka / 10).' Puluh'.terbilang($angka % 10);
     } elseif ($angka < 200) {
-        $terbilang = ' seratus' . terbilang($angka - 100);
+        $terbilang = ' seratus'.terbilang($angka - 100);
     } elseif ($angka < 1000) {
-        $terbilang = terbilang($angka / 100) . ' Ratus' . terbilang($angka % 100);
+        $terbilang = terbilang($angka / 100).' Ratus'.terbilang($angka % 100);
     } elseif ($angka < 2000) {
-        $terbilang = ' seribu' . terbilang($angka - 1000);
+        $terbilang = ' seribu'.terbilang($angka - 1000);
     } elseif ($angka < 1000000) {
-        $terbilang = terbilang($angka / 1000) . ' Ribu' . terbilang($angka % 1000);
+        $terbilang = terbilang($angka / 1000).' Ribu'.terbilang($angka % 1000);
     } elseif ($angka < 1000000000) {
-        $terbilang = terbilang($angka / 1000000) . ' Juta' . terbilang($angka % 1000000);
+        $terbilang = terbilang($angka / 1000000).' Juta'.terbilang($angka % 1000000);
     }
 
     return $terbilang;
 }
 
-if (!function_exists('sudahInstal')) {
+if (! function_exists('sudahInstal')) {
     /**
-     * Cek apakah sudah install OpenDK atau belum
+     * Cek apakah sudah install OpenDK atau belum.
      *
      * @return bool True jika sudah install, False jika belum install
      */
     function sudahInstal(): bool
     {
-        if (!file_exists(storage_path('installed'))) {
+        if (! file_exists(storage_path('installed'))) {
             return false;
         }
 
@@ -392,12 +406,11 @@ if (!function_exists('sudahInstal')) {
     }
 }
 
-if (!function_exists('isActive')) {
+if (! function_exists('isActive')) {
     /**
-     * Helper function untuk installer views - cek apakah route aktif
+     * Helper function untuk installer views - cek apakah route aktif.
      *
-     * @param string $routeName
-     * @return string
+     * @param  string  $routeName
      */
     function isActive($routeName): string
     {
@@ -419,13 +432,13 @@ if (!function_exists('isActive')) {
     }
 }
 
-/**
+/*
  * Cek akses website.
  *
  * @param  string  $url
  * @return bool
  */
-if (!function_exists('checkWebsiteAccessibility')) {
+if (! function_exists('checkWebsiteAccessibility')) {
     function checkWebsiteAccessibility($url)
     {
         $options = [
@@ -452,23 +465,70 @@ if (!function_exists('checkWebsiteAccessibility')) {
     }
 }
 
-if (!function_exists('bersihkan_xss')) {
+if (! function_exists('bersihkan_xss')) {
     function bersihkan_xss($str)
     {
-        $antiXSS = new AntiXSS();
+        $antiXSS = new AntiXSS;
+        // iframe dibiarkan lolos dari AntiXSS agar embed dari editor (TinyMCE
+        // plugin media) tetap bisa tampil. Iframe ke host lain dibuang di bawah.
         $antiXSS->removeEvilHtmlTags(['iframe']);
         $antiXSS->addEvilAttributes(['http-equiv', 'content']);
 
-        return $antiXSS->xss_clean($str);
+        return bersihkan_iframe_asing($antiXSS->xss_clean($str));
     }
 }
 
-if (!function_exists('parsedown')) {
+if (! function_exists('bersihkan_iframe_asing')) {
+    /**
+     * Pertahankan iframe hanya jika sumbernya host embed yang dikenal, buang sisanya.
+     */
+    function bersihkan_iframe_asing($html)
+    {
+        return preg_replace_callback(
+            '~<iframe\b[^>]*>(?:.*?</iframe\s*>)?~is',
+            function (array $potongan) {
+                if (preg_match('~(?<![\w-])src\s*=\s*(["\']?)([^"\'\s>]+)\1~i', $potongan[0], $src)
+                    && iframe_src_diizinkan(html_entity_decode($src[2]))) {
+                    return $potongan[0];
+                }
+
+                return '';
+            },
+            $html
+        );
+    }
+}
+
+if (! function_exists('iframe_src_diizinkan')) {
+    /**
+     * Hanya HTTPS ke host embed video dan peta yang dikenal.
+     */
+    function iframe_src_diizinkan(string $url): bool
+    {
+        $bagian = parse_url(trim($url));
+
+        if (($bagian['scheme'] ?? '') !== 'https' || empty($bagian['host'])) {
+            return false;
+        }
+
+        $host = strtolower($bagian['host']);
+        $path = $bagian['path'] ?? '/';
+
+        return match (true) {
+            in_array($host, ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'], true) => str_starts_with($path, '/embed/'),
+            $host === 'player.vimeo.com' => str_starts_with($path, '/video/'),
+            $host === 'www.google.com' => str_starts_with($path, '/maps/embed'),
+            default => false,
+        };
+    }
+}
+
+if (! function_exists('parsedown')) {
     function parsedown($params = null)
     {
-        $parsedown = new \App\Http\Controllers\Helpers\Parsedown();
+        $parsedown = new Parsedown;
 
-        if (null !== $params) {
+        if ($params !== null) {
             return $parsedown->text(file_get_contents($params));
         }
 
@@ -476,30 +536,30 @@ if (!function_exists('parsedown')) {
     }
 }
 
-if (!function_exists('theme_new')) {
+if (! function_exists('theme_new')) {
     /**
-     * Ambil model tema
+     * Ambil model tema.
      *
      * @return Theme
      */
     function theme_new()
     {
         if (Schema::hasTable('das_themes')) {
-            return new Themes();
+            return new Themes;
         }
 
         return null;
     }
 }
 
-if (!function_exists('scan_themes')) {
+if (! function_exists('scan_themes')) {
     function scan_themes()
     {
-        $themes = \Hexadog\ThemesManager\Facades\ThemesManager::all();
+        $themes = ThemesManager::all();
         foreach ($themes as $theme) {
             // akse agar symlink dibuat
-            \Hexadog\ThemesManager\Facades\ThemesManager::set($theme->getVendor() . '/' . $theme->getName());
-            \App\Models\Themes::UpdateOrCreate([
+            ThemesManager::set($theme->getVendor().'/'.$theme->getName());
+            Themes::UpdateOrCreate([
                 'vendor' => $theme->getVendor(),
                 'name' => $theme->getName(),
             ], [
@@ -508,57 +568,47 @@ if (!function_exists('scan_themes')) {
                 'path' => $theme->getPath(),
                 'screenshot' => $theme->getScreenshotImageUrl(),
                 'system' => true,
-                'options' => null,
             ]);
         }
     }
 }
 
-if (!function_exists('theme_active')) {
+if (! function_exists('theme_option')) {
+    /**
+     * Nilai opsi tema aktif: nilai tersimpan, lalu default config.json, lalu $default.
+     */
+    function theme_option(string $key, mixed $default = null): mixed
+    {
+        $nilai = app(\App\Services\ThemeOptionService::class)->nilaiTemaAktif();
+        $nilaiKey = $nilai[$key] ?? null;
+
+        // Nilai kosong ('' atau null) dianggap belum diisi, sehingga $default dipakai.
+        return $nilaiKey === null || $nilaiKey === '' ? $default : $nilaiKey;
+    }
+}
+
+if (! function_exists('theme_active')) {
     function theme_active()
     {
-        $themeActive = \App\Models\Themes::where('active', 1)->first();
-        if (!$themeActive) {
-            $themeActive = \App\Models\Themes::where('system', 1)->first();
+        if (! sudahInstal()) {
+            return null;
+        }
+
+        $themeActive = Themes::where('active', 1)->first();
+        if (! $themeActive) {
+            $themeActive = Themes::where('system', 1)->first();
             $themeActive->active = 1;
             $themeActive->save();
         }
 
-        return \Hexadog\ThemesManager\Facades\ThemesManager::set($themeActive->slug);
+        return ThemesManager::set($themeActive->slug);
     }
 }
 
-if (!function_exists('getFeeds')) {
+if (! function_exists('getFeeds')) {
     function getFeeds()
     {
-        return cache()->remember('feeds_desa', 60 * 60, function () {
-            $all_desa = DataDesa::websiteUrl()->get()
-                ->map(function ($desa) {
-                    return $desa->website_url_feed;
-                })->all();
-
-            $feeds = [];
-            foreach ($all_desa as $desa) {
-                $getFeeds = FeedsFacade::make($desa['website'], 5, true);
-                foreach ($getFeeds->get_items() as $item) {
-                    $feeds[] = [
-                        'desa_id' => $desa['desa_id'],
-                        'nama_desa' => $desa['nama'],
-                        'feed_link' => $item->get_feed()->get_permalink(),
-                        'feed_title' => $item->get_feed()->get_title(),
-                        'link' => $item->get_link(),
-                        'date' => \Carbon\Carbon::parse($item->get_date('U')),
-                        'author' => $item->get_author()->get_name() ?? 'Administrator',
-                        'title' => $item->get_title(),
-                        'image' => get_tag_image($item->get_description()),
-                        'description' => strip_tags(substr(str_replace(['&amp;', 'nbsp;', '[...]'], '', $item->get_description()), 0, 250) . '[...]'),
-                        'content' => $item->get_content(),
-                    ];
-                }
-            }
-
-            return $feeds ?? null;
-        });
+        return app(\App\Services\DesaService::class)->getFeeds();
     }
 }
 
@@ -599,9 +649,9 @@ function nama($str): ?string
 function kode_wilayah($kode_wilayah): string
 {
     $kode_prov_kab_kec = str_split(substr($kode_wilayah, 0, 6), 2);
-    $kode_desa = (strlen($kode_wilayah) > 6) ? '.' . substr($kode_wilayah, 6) : '';
+    $kode_desa = (strlen($kode_wilayah) > 6) ? '.'.substr($kode_wilayah, 6) : '';
 
-    return implode('.', $kode_prov_kab_kec) . $kode_desa;
+    return implode('.', $kode_prov_kab_kec).$kode_desa;
 }
 
 function hari($tgl): string
@@ -628,9 +678,9 @@ function number_to_words($number, $nol_sen = true): string
 {
     $before_comma = trim(to_word($number));
     $after_comma = trim(comma($number));
-    $result = $before_comma . ($nol_sen ? '' : ' koma ' . $after_comma);
+    $result = $before_comma.($nol_sen ? '' : ' koma '.$after_comma);
 
-    return ucwords($result . ' Rupiah');
+    return ucwords($result.' Rupiah');
 }
 
 function to_word($number): string
@@ -658,22 +708,22 @@ function to_word($number): string
         $intPart = (int) $parts[0];
         $decimalPart = (int) $parts[1];
 
-        $words = to_word($intPart) . ' koma ' . to_word($decimalPart);
+        $words = to_word($intPart).' koma '.to_word($decimalPart);
     } else {
         $number = (int) str_replace('.', '', $number); // Ubah menjadi integer untuk memastikan hanya bilangan bulat yang diproses
 
         if ($number < 12) {
-            $words = ' ' . $arr_number[$number];
+            $words = ' '.$arr_number[$number];
         } elseif ($number < 20) {
-            $words = to_word($number - 10) . ' belas';
+            $words = to_word($number - 10).' belas';
         } elseif ($number < 100) {
-            $words = to_word(intdiv($number, 10)) . ' puluh' . to_word($number % 10);
+            $words = to_word(intdiv($number, 10)).' puluh'.to_word($number % 10);
         } elseif ($number < 200) {
-            $words = ' seratus' . to_word($number - 100);
+            $words = ' seratus'.to_word($number - 100);
         } elseif ($number < 1000) {
-            $words = to_word(intdiv($number, 100)) . ' ratus' . to_word($number % 100);
+            $words = to_word(intdiv($number, 100)).' ratus'.to_word($number % 100);
         } elseif ($number >= 1000 && $number < 2000) {
-            $words = ' seribu' . to_word($number - 1000);
+            $words = ' seribu'.to_word($number - 1000);
         } else {
             for ($i = count($unit) - 1; $i >= 0; $i--) {
                 $divider = 10 ** (3 * $i);
@@ -684,7 +734,7 @@ function to_word($number): string
                 $div = intdiv($number, $divider);
                 $mod = $number % $divider;
 
-                $words = to_word($div) . ' ' . $unit[$i] . to_word($mod);
+                $words = to_word($div).' '.$unit[$i].to_word($mod);
                 break;
             }
         }
@@ -715,7 +765,7 @@ function comma($number): string
 
     while ($i < $length) {
         $get = substr($after_comma, $i, 1);
-        $results .= ' ' . $arr_number[$get];
+        $results .= ' '.$arr_number[$get];
         $i++;
     }
 
@@ -738,4 +788,33 @@ function kembalikanSlug($str): ?string
 {
     // Ganti '-' dengan spasi dan hilangkan titik '.'
     return str_replace(['-', '.'], [' ', ''], $str);
+}
+
+if (! function_exists('list_desa')) {
+    function list_desa(bool $all = false)
+    {
+        return (new \App\Services\DesaService)->listDesa($all)->pluck('nama', 'desa_id');
+    }
+}
+
+if (! function_exists('nama_desa')) {
+    function nama_desa(string $desaId): ?string
+    {
+        return list_desa()[$desaId] ?? null;
+    }
+}
+
+if (! function_exists('is_pdf')) {
+    function is_pdf($path = null, $mime = null): bool
+    {
+        if ($mime && str_contains(strtolower($mime), 'pdf')) {
+            return true;
+        }
+
+        if ($path && str_ends_with(strtolower($path), '.pdf')) {
+            return true;
+        }
+
+        return false;
+    }
 }

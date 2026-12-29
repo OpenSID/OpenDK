@@ -17,8 +17,8 @@
 
         <div class="box box-primary">
             <div class="box-header with-border">
-                @include('forms.btn-social', ['import_url' => route('data.toilet-sanitasi.import')])
-                @include('forms.btn-social', ['export_url' => route('data.toilet-sanitasi.export-excel')])
+                @include('forms.btn-social', ['import_url' => auth()->user()->can('access.data.toilet_sanitasi.import') ? route('data.toilet-sanitasi.import') : null])
+                @include('forms.btn-social', ['export_url' => auth()->user()->can('access.data.toilet_sanitasi.export') ? route('data.toilet-sanitasi.export-excel') : null])
             </div>
             <div class="box-body">
                 @include('layouts.fragments.list-desa')
@@ -54,7 +54,10 @@
                 ajax: {
                     url: "{!! route('data.toilet-sanitasi.getdata') !!}",
                     data: function(d) {
-                        d.desa = $('#list_desa').val();
+                        var desaId = $('#list_desa').val();
+                        if (desaId && desaId != 'Semua') {
+                            d.desa = desaId;
+                        }
                     }
                 },
                 columns: [{
@@ -91,7 +94,7 @@
             });
 
             $('#list_desa').on('select2:select', function(e) {
-                data.columns(1).search(this.value).draw();
+                data.ajax.reload();
             });
         });
     </script>

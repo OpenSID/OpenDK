@@ -38,7 +38,25 @@ class Themes extends Model
 {
     protected $table = 'das_themes';
 
-    protected $guarded = [];
+    /**
+     * Nilai pengaturan tema disimpan sebagai JSON. Sengaja tidak masuk $fillable
+     * agar pemindaian ulang (scan_themes) tidak pernah menimpanya.
+     */
+    protected $casts = [
+        'options' => 'array',
+    ];
+
+    protected $fillable = [
+        'name',
+        'version',
+        'description',
+        'author',
+        'path',
+        'vendor',
+        'active',
+        'system',
+        'screenshot'        
+    ];
 
     // append slug attribute
     protected $appends = [

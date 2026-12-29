@@ -18,8 +18,8 @@
 
         <div class="box box-primary">
             <div class="box-header with-border">
-                @include('forms.btn-social', ['import_url' => route('data.laporan-apbdes.import')])
-                @include('forms.btn-social', ['export_url' => route('data.laporan-apbdes.export-excel')])
+                @include('forms.btn-social', ['import_url' => auth()->user()->can('access.data.laporan_apbdes.import') ? route('data.laporan-apbdes.import') : null])
+                @include('forms.btn-social', ['export_url' => auth()->user()->can('access.data.laporan_apbdes.export') ? route('data.laporan-apbdes.export-excel') : null])
             </div>
 
             <div class="box-body">
@@ -70,8 +70,12 @@
                 serverSide: true,
                 ajax: {
                     url: "{!! route('data.laporan-apbdes.getdata') !!}",
+                    type: "POST",
                     data: function(d) {
-                        d.desa = $('#list_desa').val();
+                        var desaId = $('#list_desa').val();
+                        if (desaId && desaId != 'Semua') {
+                            d.desa = desaId;
+                        }
                     }
                 },
                 columns: [{

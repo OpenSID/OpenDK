@@ -33,11 +33,14 @@ namespace App\Http\Controllers\Data;
 
 use App\Exports\ExportAKIAKB;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ImportAKIAKBRequest;
+use App\Http\Requests\UpdateAKIAKBRequest;
 use App\Imports\ImporAKIAKB;
 use App\Models\AkiAkb;
 use App\Services\DesaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -63,11 +66,15 @@ class AKIAKBController extends Controller
      */
     public function getDataAKIAKB()
     {
+        $desa = request()->input('desa');
         $listDesa = (new DesaService)->listDesa()->pluck('nama', 'desa_id');
-        return DataTables::of(AkiAkb::with(['desa'])->get())
+        return DataTables::of(AkiAkb::when($desa && $desa !== 'Semua', function ($query) use ($desa) {
+            return $query->where('desa_id', $desa);
+        })
+            ->with(['desa'])->get())
             ->addColumn('aksi', function ($row) {
-                $data['edit_url'] = route('data.aki-akb.edit', $row->id);
-                $data['delete_url'] = route('data.aki-akb.destroy', $row->id);
+                $data['edit_url'] = auth()->user()->can('access.data.aki_akb.edit') ? route('data.aki-akb.edit', $row->id) : null;
+                $data['delete_url'] = auth()->user()->can('access.data.aki_akb.delete') ? route('data.aki-akb.destroy', $row->id) : null;
 
                 return view('forms.aksi', $data);
             })->addColumn('nama_desa', function ($row) use ($listDesa) {
@@ -98,19 +105,16 @@ class AKIAKBController extends Controller
      *
      * @return Response
      */
-    public function do_import(Request $request)
+    public function do_import(ImportAKIAKBRequest $request)
     {
-        $this->validate($request, [
-            'file' => 'required|file|mimes:xls,xlsx,csv|max:5120',
-            'bulan' => 'required',
-            'tahun' => 'required',
-        ]);
-
         try {
             (new ImporAKIAKB($request->only(['bulan', 'tahun'])))
                 ->queue($request->file('file'));
         } catch (\Exception $e) {
-            report($e);
+            Log::error('AKI AKB import failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+            ]);
 
             return back()->with('error', 'Import data gagal. ' . $e->getMessage());
         }
@@ -149,7 +153,11 @@ class AKIAKBController extends Controller
         try {
             AkiAkb::findOrFail($id)->update($request->all());
         } catch (\Exception $e) {
-            report($e);
+            Log::error('AKI AKB update failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'akiakb_id' => $id,
+            ]);
 
             return back()->withInput()->with('error', 'Data gagal disimpan!');
         }
@@ -168,7 +176,11 @@ class AKIAKBController extends Controller
         try {
             AkiAkb::findOrFail($id)->delete();
         } catch (\Exception $e) {
-            report($e);
+            Log::error('AKI AKB deletion failed', [
+                'error' => $e->getMessage(),
+                'user_id' => auth()->id(),
+                'akiakb_id' => $id,
+            ]);
 
             return redirect()->route('data.aki-akb.index')->with('error', 'Data gagal dihapus!');
         }

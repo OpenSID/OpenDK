@@ -31,13 +31,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\OutboundHttp;
 use App\Enums\StatusVerifikasiSurat;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuratResource;
 use App\Models\DataDesa;
 use App\Models\Penduduk;
 use App\Models\Surat;
-use Http;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
@@ -48,9 +48,16 @@ use Illuminate\Support\Facades\Validator;
 class SuratController extends Controller
 {
     /**
-     * index
+     * Daftar surat untuk desa tertentu.
      *
-     * @return void
+     * @group OpenSID Integration
+     *
+     * @queryParam desa_id string required Kode desa. Example: 3201012001
+     * @response {
+     *   "status": true,
+     *   "message": "Daftar Surat",
+     *   "data": [{"nomor": "001/SK/2024", "file": "surat.pdf", "nama": "SK Kepala Desa"}]
+     * }
      */
     public function index(Request $request)
     {
@@ -76,10 +83,21 @@ class SuratController extends Controller
     }
 
     /**
-     * store
+     * Kirim surat dari OpenSID ke OpenDK (TTE).
      *
-     * @param  mixed  $request
-     * @return void
+     * @group OpenSID Integration
+     *
+     * @bodyParam desa_id string required Kode desa. Example: 3201012001
+     * @bodyParam nik string required NIK penduduk (16 digit). Example: 3201012001000001
+     * @bodyParam tanggal string required Tanggal surat (Y-m-d). Example: 2024-01-15
+     * @bodyParam nomor string required Nomor surat (unique). Example: 001/SK/2024
+     * @bodyParam nama string required Nama surat. Example: SK Kepala Desa
+     * @bodyParam file file required File PDF surat (max 2MB). Example: null
+     * @response {
+     *   "status": true,
+     *   "message": "Surat Berhasil Dikirim!",
+     *   "data": {"nomor": "001/SK/2024"}
+     * }
      */
     public function store(Request $request)
     {
@@ -95,7 +113,7 @@ class SuratController extends Controller
             'tanggal' => 'required|date',
             'nomor' => 'required|string|unique:das_log_surat,nomor',
             'nama' => 'required|string',
-            'file' => 'required|file|mimes:pdf|max:2048',
+            'file' => 'required|file|mimes:pdf' . (\App\Services\FileUploadService::isLimitEnabled() ? '|max:2048' : ''),
         ]);
 
         if ($validator->fails()) {
@@ -112,7 +130,7 @@ class SuratController extends Controller
         // jika api gabungan aktif, maka pengecekan penduduk melalui api gabungan
         if ($this->isDatabaseGabungan()) {
             $url = $this->settings['api_server_database_gabungan'].'/api/v1/opendk';
-            $response = Http::withHeaders([
+            $response = OutboundHttp::client()->withHeaders([
                 'Accept' => 'application/ld+json',
                 'Content-Type' => 'application/json; charset=utf-8',
                 'Authorization' => 'Bearer ' . ($this->settings['api_key_database_gabungan'] ?? ''),
@@ -139,9 +157,18 @@ class SuratController extends Controller
         }
 
         $file = $request->file('file');
-        $original_name = strtolower(trim($file->getClientOriginalName()));
-        $file_name = time().'_'.$original_name;
-        Storage::putFileAs('public/surat', $file, $file_name);
+        
+        // Use FileUploadService for secure file upload
+        $fileUploadService = new \App\Services\FileUploadService();
+        
+        // Define allowed MIME types for pdf files
+        $allowedMimes = ['application/pdf'];
+        
+        // Upload file securely to surat directory
+        $path = $fileUploadService->uploadSecure($file, 'surat', $allowedMimes, 2048); // 2MB max
+        
+        // Extract filename from path
+        $file_name = basename($path);
 
         $this->settings['pemeriksaan_camat'] ? StatusVerifikasiSurat::MenungguVerifikasi : StatusVerifikasiSurat::TidakAktif;
 
@@ -162,9 +189,16 @@ class SuratController extends Controller
     }
 
     /**
-     * index
+     * Download file surat dalam format PDF.
      *
-     * @return void
+     * @group OpenSID Integration
+     *
+     * @queryParam desa_id string required Kode desa. Example: 3201012001
+     * @queryParam nomor string required Nomor surat. Example: 001/SK/2024
+     * @response {
+     *   "Content-Type": "application/pdf",
+     *   "Content-Disposition": "inline; filename=\"surat.pdf\""
+     * }
      */
     public function download(Request $request)
     {
@@ -189,10 +223,13 @@ class SuratController extends Controller
 
         Log::debug("Kode desa {$request->desa_id} dan nomor surat {$request->nomor}");
 
-        // Model::whereRaw("REPLACE(kolom, ' ', '') = ?", ['227/IX/2025'])->get();
-
-        $surat = Surat::where('desa_id', $request->desa_id)->where('nomor', $request->nomor)->firstOrFail();
-        // $surat = Surat::where('desa_id', $request->desa_id)->whereRaw("REPLACE(nomor, ' ', '') = ?", [$request->nomor])->firstOrFail();
+        
+        
+        // Clean the nomor parameter to prevent SQL injection
+        $cleanNomor = preg_replace('/[^0-9A-Za-z\/\-\.]/', '', $request->nomor);
+        
+        $surat = Surat::where('desa_id', $request->desa_id)->where('nomor', $cleanNomor)->firstOrFail();
+        
 
         $file = public_path("storage/surat/{$surat->file}");
 

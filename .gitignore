@@ -1,9 +1,13 @@
+# docs
+/docs
+
 /node_modules
 /public/hot
 /public/storage
 /public/data/*
 /storage/*.key
 /vendor
+/vendor-13
 /.idea
 /.vagrant
 Homestead.json
@@ -26,7 +30,9 @@ public/error_log
 /.vscode
 
 # Themes
-# /themes/*
+/themes/*
+!/themes/opendk/
+/themes/opendk/*
 !/themes/opendk/default/
 /storage/komplain
 
@@ -35,9 +41,37 @@ public/error_log
 /playwright-report/
 .env.e2e
 
+# Performance Testing (k6)
+/tests/performance/report.json
+/tests/performance/rate-limit-report.json
+/tests/performance/k6-results.json
+
 # Pest Browser Testing
 /tests/Browser/screenshots
 /tests/Browser/console
+/tests/Browser/.session_state.json
 # /tests/e2e-backup
 playwright-report/
 test-results/
+/build
+mcp.json
+
+/template_ai
+
+/docs
+/.opencode
+/vendor-backup
+
+.env.testing
+nul
+
+# Agent
+/.qwen
+graphify-out
+
+# Scribe (auto-generated, contains auth tokens)
+.scribe/
+specs/
+.specify/
+
+AGENTS.md

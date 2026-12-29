@@ -4,21 +4,18 @@
             <div class="box-header with-border">
                 <h3 class="box-title">Pengaturan SMTP</h3>
             </div>
-            {!! html()->form()
-            ->route('setting.info-sistem.store-email-smtp')
-            ->method('post')
-            ->id('form-smtp')
-            ->class('form-horizontal form-label-left')
-            ->open() !!}
+            {!! html()->form()->route('setting.info-sistem.store-email-smtp')->method('post')->id('form-smtp')->class('form-horizontal form-label-left')->open() !!}
             <div class="box-body">
+                {{-- jQuery Validation harus dimuat sebelum skrip JsValidator di smtp.form --}}
+                @include('partials.asset_jqueryvalidation')
                 @include('vendor.laravel-log-viewer.smtp.form')
             </div>
             <div class="box-footer pull-right">
                 @if ($email_smtp->host)
-                <a class="btn btn-danger btn-sm" id="test-smtp"><i class="fa fa-envelope-o"></i> Tes
-                    Email</a>
+                    <a class="btn btn-danger btn-sm" id="test-smtp"><i class="fa fa-envelope-o"></i> Tes
+                        Email</a>
                 @endif
-                <button type="submit" id="store-smtp" class="btn btn-primary btn-sm" id><i class="fa fa-save"></i>
+                <button type="submit" id="store-smtp" class="btn btn-primary btn-sm" data-confirm="Yakin Untuk Mengganti SMTP?"><i class="fa fa-save"></i>
                     Simpan</button>
             </div>
             {!! html()->form()->close() !!}
@@ -26,11 +23,9 @@
     </div>
 </div>
 @push('scripts')
-<script type="text/javascript">
-    $(document).ready(function() {
-            $('#store-smtp').click(function() {
-                return confirm('Yakin Untuk Mengganti SMTP?');
-            });
+    <script type="text/javascript">
+        $(document).ready(function() {
+
             $('#test-smtp').click(function() {
                 //get testing email data
                 var email = $("#testing_mail").val();
@@ -64,5 +59,5 @@
                 }
             });
         });
-</script>
+    </script>
 @endpush

@@ -59,7 +59,7 @@ class PengurusRequest extends FormRequest
         }
 
         return [
-            'foto' => 'nullable|image|mimes:jpg,jpeg,png|max:1024|valid_file',
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png' . (\App\Services\FileUploadService::isLimitEnabled() ? '|max:1024' : '') . '|valid_file',
             'nama' => "required|regex:/^[a-zA-Z '\.,\-]+$/|max:150",
             'gelar_depan' => "nullable|regex:/^[a-zA-Z '\.,\-]+$/|max:150",
             'gelar_belakang' => "nullable|regex:/^[a-zA-Z '\.,\-]+$/|max:150",
@@ -67,9 +67,10 @@ class PengurusRequest extends FormRequest
             'nip' => 'nullable|integer|digits:18|unique:das_pengurus,nip'.$id,
             'tempat_lahir' => "required|regex:/^[a-zA-Z0-9 '\.,\-\/]+$/",
             'tanggal_lahir' => 'required|date',
-            'jenis_kelamin' => 'integer',
-            'pendidikan' => 'integer',
-            'agama' => 'integer',
+            'sex' => 'required|integer',
+            'pendidikan_id' => 'required|integer',
+            'agama_id' => 'required|integer',
+            'jabatan_id' => 'required|integer',
             'pangkat' => 'nullable|regex:/^[a-zA-Z0-9 \.\-\/]+$/|max:50',
             'no_sk' => 'nullable|regex:/^[a-zA-Z0-9 \.\-\/]+$/|max:50',
             'tanggal_sk' => 'nullable|date',

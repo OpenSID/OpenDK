@@ -17,15 +17,15 @@
         @if ($adaTipeRegulasi)
             <div class="box box-primary">
                 <div class="box-header with-border">
-                    @include('forms.btn-social', ['create_url' => route('informasi.regulasi.create')])
+                    @include('forms.btn-social', ['create_url' => auth()->user()->can('access.informasi.regulasi.create') ? route('informasi.regulasi.create') : null])
                 </div>
                 <!-- /.box-header -->
                 <div class="box-body">
                     <div class="table-responsive">
-                        <table class="table table-striped table-bordered" id="regulasi-table">
+                        <table class="table table-striped table-bordered" id="regulasi-table" data-testid="table-informasi">
                             <thead>
                                 <tr>
-                                    <th style="max-width: 150px;">Aksi</th>
+                                    <th style="max-width: 80px;">Aksi</th>
                                     <th>Judul </th>
                                 </tr>
                             </thead>

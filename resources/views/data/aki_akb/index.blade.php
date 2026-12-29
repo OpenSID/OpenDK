@@ -17,8 +17,8 @@
 
         <div class="box box-primary">
             <div class="box-header with-border">
-                @include('forms.btn-social', ['import_url' => route('data.aki-akb.import')])
-                @include('forms.btn-social', ['export_url' => route('data.aki-akb.export-excel')])
+                @include('forms.btn-social', ['import_url' => auth()->user()->can('access.data.aki_akb.import') ? route('data.aki-akb.import') : null])
+                @include('forms.btn-social', ['export_url' => auth()->user()->can('access.data.aki_akb.export') ? route('data.aki-akb.export-excel') : null])
             </div>
             <div class="box-body">
                 @include('layouts.fragments.list-desa')
@@ -53,8 +53,12 @@
                 serverSide: true,
                 ajax: {
                     url: "{!! route('data.aki-akb.getdata') !!}",
+                    type: 'POST',
                     data: function(d) {
-                        d.desa_id = $('#list_desa').val();
+                        var desaId = $('#list_desa').val();
+                        if (desaId && desaId != 'Semua') {
+                            d.desa = desaId;
+                        }
                     }
                 },
                 columns: [{
@@ -93,8 +97,9 @@
             });
 
             $('#list_desa').on('select2:select', function(e) {
-                data.columns(1).search(this.value).draw();
+                data.ajax.reload();
             });
+
         });
     </script>
     @include('forms.datatable-vertical')

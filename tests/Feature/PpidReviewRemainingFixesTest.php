@@ -121,14 +121,13 @@ class PpidReviewRemainingFixesTest extends TestCase
     public function test_update_pengaturan_menyimpan_opsi_dan_bisa_dibaca_ulang(): void
     {
         $this->post(route('ppid.pengaturan.update'), [
-            'banner' => 'banner-baru.jpg',
             'memperoleh_informasi' => ['Via WhatsApp'],
             'alasan_keberatan' => ['Alasan A'],
             'salinan_informasi' => ['Email', 'Pos'],
         ])->assertRedirect();
 
         expect(PpidPengaturan::getValue('memperoleh_informasi'))->toBe(['Via WhatsApp'])
-            ->and(PpidPengaturan::getValue('banner'))->toBe('banner-baru.jpg');
+            ->and(PpidPengaturan::getValue('salinan_informasi'))->toBe(['Email', 'Pos']);
     }
 
     public function test_update_ke_tipe_url_mengosongkan_file_path_dan_menghapus_berkas_lama(): void

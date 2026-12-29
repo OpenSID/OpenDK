@@ -27,7 +27,7 @@
 
                 @canany(['access.informasi', 'access.informasi.prosedur', 'access.informasi.regulasi', 'access.informasi.potensi', 'access.informasi.event', 'access.informasi.artikel', 'access.informasi.artikel_kategori', 'access.informasi.komentar_artikel', 'access.informasi.faq',
                     'access.informasi.form_dokumen', 'access.informasi.media_sosial', 'access.informasi.media_terkait', 'access.informasi.sinergi_program'])
-                    <li class="treeview {{ Request::is(['informasi/*']) ? 'active' : '' }}">
+                    <li class="treeview {{ Request::is(['informasi/*']) && ! Request::is(['informasi/ppid*']) ? 'active' : '' }}">
                         <a href="#"><i class="fa fa-archive"></i> <span>Informasi</span>
                             <span class="pull-right-container">
                                 <i class="fa fa-angle-left pull-right"></i>
@@ -102,20 +102,20 @@
 
                 @can('access.informasi')
                     @hasanyrole('administrator-website|super-admin|admin-kecamatan')
-                        <li class="treeview {{ Request::is(['ppid*']) ? 'active' : '' }}">
+                        <li class="treeview {{ Request::is(['informasi/ppid*']) ? 'active' : '' }}">
                             <a href="#"><i class="fa fa-university"></i> <span>PPID</span>
                                 <span class="pull-right-container">
                                     <i class="fa fa-angle-left pull-right"></i>
                                 </span>
                             </a>
                             <ul class="treeview-menu">
-                                <li {{ Request::is(['ppid/dokumen*']) ? 'class=active' : '' }}>
+                                <li {{ Request::is(['informasi/ppid/dokumen*']) ? 'class=active' : '' }}>
                                     <a href="{{ route('ppid.dokumen.index') }}"><i class="fa fa-circle-o"></i>Dokumen PPID</a>
                                 </li>
-                                <li {{ Request::is(['ppid/jenis-dokumen*']) ? 'class=active' : '' }}>
+                                <li {{ Request::is(['informasi/ppid/jenis-dokumen*']) ? 'class=active' : '' }}>
                                     <a href="{{ route('ppid.jenis-dokumen.index') }}"><i class="fa fa-circle-o"></i>Jenis Dokumen</a>
                                 </li>
-                                <li {{ Request::is(['ppid/pengaturan*']) ? 'class=active' : '' }}>
+                                <li {{ Request::is(['informasi/ppid/pengaturan*']) ? 'class=active' : '' }}>
                                     <a href="{{ route('ppid.pengaturan.index') }}"><i class="fa fa-circle-o"></i>Pengaturan PPID</a>
                                 </li>
                             </ul>

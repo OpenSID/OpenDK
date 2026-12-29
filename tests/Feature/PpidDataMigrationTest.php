@@ -16,6 +16,13 @@ class PpidDataMigrationTest extends TestCase
 {
     use DatabaseTransactions;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        \Illuminate\Support\Facades\Cache::flush();
+    }
+
     public function test_migrasi_mengisi_data_default_ppid(): void
     {
         $this->runMigration();

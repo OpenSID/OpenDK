@@ -53,7 +53,7 @@ class PpidPengaturanRequest extends FormRequest
     public function rules()
     {
         return [
-            'banner' => 'nullable|string|max:255',
+            'banner' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'memperoleh_informasi' => 'nullable|array',
             'memperoleh_informasi.*' => 'string|max:255',
             'alasan_keberatan' => 'nullable|array',
@@ -71,7 +71,9 @@ class PpidPengaturanRequest extends FormRequest
     public function messages()
     {
         return [
-            'banner.max' => 'Nama file banner maksimal 255 karakter.',
+            'banner.image' => 'Banner harus berupa gambar.',
+            'banner.mimes' => 'Format banner harus: jpg, jpeg, png, webp.',
+            'banner.max' => 'Ukuran banner maksimal 2MB.',
             'memperoleh_informasi.array' => 'Format memperoleh informasi tidak valid.',
             'memperoleh_informasi.*.max' => 'Opsi memperoleh informasi maksimal 255 karakter.',
             'alasan_keberatan.array' => 'Format alasan keberatan tidak valid.',

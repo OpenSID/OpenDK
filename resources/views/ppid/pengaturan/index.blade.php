@@ -45,10 +45,15 @@
                     <div class="form-group">
                         <label class="control-label col-md-3 col-sm-3 col-xs-12">Banner</label>
                         <div class="col-md-6 col-sm-6 col-xs-12">
-                            {!! html()->text('banner', $pengaturan['banner'])
+                            @if (str_starts_with($pengaturan['banner'], 'storage/'))
+                                <div style="margin-bottom: 10px;">
+                                    <img src="{{ asset($pengaturan['banner']) }}" alt="Banner PPID saat ini" style="max-width: 100%; height: auto; border: 1px solid #ddd;">
+                                </div>
+                            @endif
+                            {!! html()->file('banner')
                             ->class('form-control')
-                            ->placeholder('Nama file banner') !!}
-                            <p class="help-block">Nama file banner untuk halaman PPID.</p>
+                            ->attribute('accept', 'image/jpeg,image/png,image/webp') !!}
+                            <p class="help-block">Unggah gambar banner untuk halaman PPID (jpg, png, webp; maksimal 2MB). Kosongkan bila tidak ingin mengubah.</p>
                         </div>
                     </div>
 

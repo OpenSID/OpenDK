@@ -88,8 +88,8 @@
     </nav>
 </header>
 
-<link href="https://unpkg.com/minibarjs@latest/dist/minibar.min.css" rel="stylesheet" type="text/css">
-<script src="https://unpkg.com/minibarjs@latest/dist/minibar.min.js" type="text/javascript"></script>
+<link href="https://unpkg.com/minibarjs@0.5.1/dist/minibar.min.css" rel="stylesheet" type="text/css" integrity="sha384-nikmIvtmeizD+MqoJnW9bOoDihnirNwvPAlvtx2LB/JpzAECU0dyA4PfmEkaJFqu" crossorigin="anonymous">
+<script src="https://unpkg.com/minibarjs@0.5.1/dist/minibar.min.js" type="text/javascript" integrity="sha384-E+ZSe81s4wwnGQB+frLw2xQlDmiX/kx9GWGHMVtuWN/DUf4znj1kct9E2kw4PEw+" crossorigin="anonymous"></script>
 
 <script>
     $(document).ready(function () {

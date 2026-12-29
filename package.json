@@ -10,12 +10,17 @@
         "test:perf": "k6 run tests/performance/load-test.js",
         "test:perf:rate-limit": "k6 run tests/performance/rate-limit-test.js",
         "test:perf:ci": "k6 run --out json=tests/performance/k6-results.json tests/performance/load-test.js",
-        "test:contract": "php vendor/bin/pest tests/Contract --group=contract"
+        "test:contract": "php vendor/bin/pest tests/Contract --group=contract",
+        "build": "vite build",
+        "build:theme": "node scripts/build-theme.mjs"
     },
     "devDependencies": {
         "@shufo/prettier-plugin-blade": "^1.15.0",
+        "esbuild": "^0.28.2",
+        "laravel-vite-plugin": "^3.2.1",
         "playwright": "1.65.2",
-        "prettier": "^3.6.0"
+        "prettier": "^3.6.0",
+        "vite": "^8.4.4"
     },
     "overrides": {
         "glob": "^14.0.6",

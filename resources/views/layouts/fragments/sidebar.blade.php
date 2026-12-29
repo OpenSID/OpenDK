@@ -502,6 +502,11 @@
                                     <a href="{{ route('setting.pengaturan-database.backup') }}"><i class="fa fa-circle-o"></i>Pengaturan Database</a>
                                 </li>
                             @endcan
+                            @can('access.setting.info_sistem')
+                                <li {{ Request::is(['setting/cache*']) ? 'class=active' : '' }}>
+                                    <a href="{{ route('setting.cache.index') }}"><i class="fa fa-circle-o"></i>Cache Kadaluarsa</a>
+                                </li>
+                            @endcan
 
                         </ul>
                     </li>

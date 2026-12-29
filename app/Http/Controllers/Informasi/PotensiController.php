@@ -164,7 +164,28 @@ class PotensiController extends Controller
     public function destroy(Potensi $potensi)
     {
         try {
+            $fileGambar = $potensi->file_gambar;
+
             $potensi->delete();
+
+            // Kegagalan menghapus berkas tidak boleh mengubah hasil hapus data
+            // yang sudah berhasil, apalagi mengalihkan admin ke halaman lain.
+            if ($fileGambar) {
+                $path = base_path('public/' . $fileGambar);
+
+                if (is_file($path)) {
+                    try {
+                        unlink($path);
+                    } catch (\Exception $e) {
+                        Log::warning('Potensi image deletion failed', [
+                            'error' => $e->getMessage(),
+                            'user_id' => auth()->id(),
+                            'potensi_id' => $potensi->id,
+                            'file_gambar' => $fileGambar,
+                        ]);
+                    }
+                }
+            }
         } catch (\Exception $e) {
             Log::error('Potensi deletion failed', [
                 'error' => $e->getMessage(),

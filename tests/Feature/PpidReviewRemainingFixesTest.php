@@ -32,7 +32,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Tests\TestCase;
 
@@ -199,9 +198,9 @@ class PpidReviewRemainingFixesTest extends TestCase
         ])->assertRedirect(route('ppid.dokumen.index'));
 
         $dokumen = PpidDokumen::where('judul', 'Laporan E2E')->firstOrFail();
-        $this->trackStoredFile(storage_path('app/public/'.\Illuminate\Support\Str::after($dokumen->file_path, 'storage/')));
+        $this->trackStoredFile(storage_path('app/'.$dokumen->file_path));
 
-        expect($dokumen->file_path)->toStartWith('storage/ppid/dokumen/');
+        expect($dokumen->file_path)->toStartWith('ppid/dokumen/');
         $this->get(route('ppid.dokumen.download', $dokumen))->assertOk();
     }
 
@@ -251,9 +250,9 @@ class PpidReviewRemainingFixesTest extends TestCase
         ])->assertRedirect();
 
         $fresh = $dokumen->fresh();
-        $this->createdFiles[] = storage_path('app/public/'.Str::after($fresh->file_path, 'storage/'));
+        $this->createdFiles[] = storage_path('app/'.$fresh->file_path);
 
-        expect($fresh->file_path)->toStartWith('storage/ppid/dokumen/')
+        expect($fresh->file_path)->toStartWith('ppid/dokumen/')
             ->and($fresh->file_path)->not->toBe('storage/ppid/dokumen/'.basename($lama))
             ->and(File::exists($lama))->toBeFalse();
     }

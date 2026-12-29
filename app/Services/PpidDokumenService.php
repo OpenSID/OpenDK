@@ -32,9 +32,8 @@
 namespace App\Services;
 
 use App\Enums\PpidTipeDokumenEnum;
-use App\Http\Requests\PpidDokumenRequest;
 use App\Models\PpidDokumen;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Http\Request;
 
 /**
  * Logika penyimpanan dokumen PPID (tipe file atau URL), termasuk pergantian berkas.
@@ -48,17 +47,24 @@ class PpidDokumenService
     /**
      * Buat dokumen baru dari input yang sudah divalidasi.
      */
-    public function create(array $input, PpidDokumenRequest $request): PpidDokumen
+    public function create(array $input, Request $request): PpidDokumen
     {
-        return PpidDokumen::create($this->prepare($input, $request, null));
+        $input = $this->prepare($input, $request, null);
+
+        return PpidDokumen::create($input);
     }
 
     /**
-     * Perbarui dokumen. Berkas lama dihapus hanya bila diganti atau tipe berubah ke URL.
+     * Perbarui dokumen. Berkas lama dihapus hanya setelah pembaruan database berhasil,
+     * dan hanya bila berkasnya diganti atau tipenya berubah ke URL.
      */
-    public function update(PpidDokumen $dokumen, array $input, PpidDokumenRequest $request): PpidDokumen
+    public function update(PpidDokumen $dokumen, array $input, Request $request): PpidDokumen
     {
+        $obsolete = $this->obsoleteFile($dokumen, $input, $request);
+
         $dokumen->update($this->prepare($input, $request, $dokumen));
+
+        $this->files->delete($obsolete);
 
         return $dokumen;
     }
@@ -66,13 +72,9 @@ class PpidDokumenService
     /**
      * Sesuaikan input dengan tipe dokumen: URL tidak menyimpan berkas, file tidak menyimpan URL.
      */
-    protected function prepare(array $input, PpidDokumenRequest $request, ?PpidDokumen $existing): array
+    protected function prepare(array $input, Request $request, ?PpidDokumen $existing): array
     {
         if ($input['tipe_dokumen'] === PpidTipeDokumenEnum::Url) {
-            if ($existing && $existing->tipe_dokumen === PpidTipeDokumenEnum::File) {
-                $this->files->delete($existing->file_path);
-            }
-
             $input['file_path'] = null;
 
             return $input;
@@ -81,11 +83,7 @@ class PpidDokumenService
         $input['url'] = null;
 
         if ($request->hasFile('file_path')) {
-            if ($existing) {
-                $this->files->delete($existing->file_path);
-            }
-
-            $input['file_path'] = $this->storeUploadedFile($request->file('file_path'));
+            $input['file_path'] = $this->files->store($request->file('file_path'));
         } elseif ($existing && ! empty($existing->file_path)) {
             $input['file_path'] = $existing->file_path;
         }
@@ -94,12 +92,17 @@ class PpidDokumenService
     }
 
     /**
-     * Simpan berkas ke storage/app/public/ppid/dokumen dan kembalikan path "storage/...".
+     * Path berkas lama yang harus dihapus setelah update: saat diganti atau pindah ke URL.
      */
-    protected function storeUploadedFile(UploadedFile $file): string
+    protected function obsoleteFile(PpidDokumen $dokumen, array $input, Request $request): ?string
     {
-        $path = $file->storeAs('public/'.PpidDokumenFileService::DIRECTORY, $file->hashName());
+        if ($dokumen->tipe_dokumen !== PpidTipeDokumenEnum::File || empty($dokumen->file_path)) {
+            return null;
+        }
 
-        return str_replace('public/', 'storage/', $path);
+        $pindahKeUrl = $input['tipe_dokumen'] === PpidTipeDokumenEnum::Url;
+        $gantiBerkas = $request->hasFile('file_path');
+
+        return $pindahKeUrl || $gantiBerkas ? $dokumen->file_path : null;
     }
 }

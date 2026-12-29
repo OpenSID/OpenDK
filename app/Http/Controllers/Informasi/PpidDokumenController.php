@@ -216,6 +216,26 @@ class PpidDokumenController extends Controller
     }
 
     /**
+     * Tampilkan berkas dokumen PPID di browser (inline) untuk pratinjau.
+     */
+    public function preview(PpidDokumen $dokumen): BinaryFileResponse|RedirectResponse
+    {
+        if ($dokumen->tipe_dokumen !== PpidTipeDokumenEnum::File) {
+            return back()->with('error', 'Dokumen ini bukan tipe file.');
+        }
+
+        $filePath = $this->files->resolve($dokumen->file_path);
+
+        if ($filePath === null || ! is_file($filePath)) {
+            return back()->with('error', 'File tidak ditemukan atau telah dihapus.');
+        }
+
+        return response()->file($filePath, [
+            'Content-Disposition' => 'inline; filename='.basename($filePath),
+        ]);
+    }
+
+    /**
      * Unduh berkas dokumen PPID. Hanya untuk dokumen bertipe file yang berkasnya berada
      * di direktori dokumen PPID.
      */

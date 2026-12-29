@@ -75,11 +75,11 @@
                             <h4>Preview Dokumen</h4>
                             <div class="preview-container">
                                 @if(str_ends_with(strtolower($dokumen->file_path), '.pdf'))
-                                <object data="{{ asset($dokumen->file_path . '#toolbar=1') }}" type="application/pdf" style="width: 100%; height: 600px;">
+                                <object data="{{ route('ppid.dokumen.preview', $dokumen) }}#toolbar=1" type="application/pdf" style="width: 100%; height: 600px;">
                                     <p>Browser Anda tidak mendukung preview PDF. <a href="{{ route('ppid.dokumen.download', $dokumen) }}">Unduh file</a> untuk melihat.</p>
                                 </object>
                                 @elseif(in_array(strtolower(pathinfo($dokumen->file_path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif']))
-                                <img src="{{ asset($dokumen->file_path) }}" style="max-width: 100%; height: auto;" alt="Preview">
+                                <img src="{{ route('ppid.dokumen.preview', $dokumen) }}" style="max-width: 100%; height: auto;" alt="Preview">
                                 @else
                                 <p>Preview tidak tersedia untuk tipe file ini. <a href="{{ route('ppid.dokumen.download', $dokumen) }}">Unduh file</a> untuk melihat.</p>
                                 @endif

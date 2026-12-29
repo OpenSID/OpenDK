@@ -31,40 +31,59 @@
 
 namespace App\Services;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
  * Mengelola berkas fisik dokumen PPID.
  *
- * Berkas disimpan di storage/app/public/ppid/dokumen dan path tersimpan di database
- * berbentuk "storage/ppid/dokumen/{nama}". Semua operasi disk dibatasi ke direktori tersebut.
+ * Berkas baru disimpan di disk privat (storage/app/ppid/dokumen) sehingga tidak bisa diakses
+ * langsung lewat URL publik; berkas hanya dilayani lewat route yang dibatasi peran.
+ * Path tersimpan berbentuk "ppid/dokumen/{nama}". Path lama "storage/ppid/dokumen/{nama}"
+ * (disk publik) tetap didukung agar data yang sudah ada tetap bisa diunduh.
  */
 class PpidDokumenFileService
 {
     public const DIRECTORY = 'ppid/dokumen';
 
     /**
-     * Ubah path tersimpan menjadi path absolut di disk storage.
-     * Mengembalikan null bila path kosong, bukan milik direktori dokumen PPID, atau tidak ada.
+     * Simpan berkas unggahan ke disk privat dan kembalikan path tersimpan.
+     */
+    public function store(UploadedFile $file): string
+    {
+        return $file->storeAs(self::DIRECTORY, $file->hashName(), 'local');
+    }
+
+    /**
+     * Ubah path tersimpan menjadi path absolut. Mengembalikan null bila path kosong,
+     * tidak berawalan dengan direktori dokumen PPID, keluar dari direktori itu, atau tidak ada.
      */
     public function resolve(?string $filePath): ?string
     {
-        if (empty($filePath) || ! Str::startsWith($filePath, 'storage/')) {
+        if (empty($filePath)) {
             return null;
         }
 
-        $baseDirectory = realpath(storage_path('app/public/'.self::DIRECTORY));
-        if ($baseDirectory === false) {
-            return null;
+        foreach ($this->roots() as $prefix => $root) {
+            if (! Str::startsWith($filePath, $prefix)) {
+                continue;
+            }
+
+            $baseDirectory = realpath($root);
+            if ($baseDirectory === false) {
+                return null;
+            }
+
+            $candidate = realpath($root.'/'.Str::after($filePath, $prefix));
+            if ($candidate === false || ! Str::startsWith($candidate, $baseDirectory.DIRECTORY_SEPARATOR)) {
+                return null;
+            }
+
+            return $candidate;
         }
 
-        $candidate = realpath(storage_path('app/public/'.Str::after($filePath, 'storage/')));
-        if ($candidate === false || ! Str::startsWith($candidate, $baseDirectory.DIRECTORY_SEPARATOR)) {
-            return null;
-        }
-
-        return $candidate;
+        return null;
     }
 
     /**
@@ -77,5 +96,18 @@ class PpidDokumenFileService
         if ($resolved !== null && File::exists($resolved)) {
             File::delete($resolved);
         }
+    }
+
+    /**
+     * Awalan path tersimpan => direktori akar di disk.
+     *
+     * @return array<string, string>
+     */
+    protected function roots(): array
+    {
+        return [
+            self::DIRECTORY.'/' => storage_path('app/'.self::DIRECTORY),
+            'storage/'.self::DIRECTORY.'/' => storage_path('app/public/'.self::DIRECTORY),
+        ];
     }
 }

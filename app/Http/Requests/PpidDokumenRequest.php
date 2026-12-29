@@ -31,6 +31,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PpidDokumen;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PpidDokumenRequest extends FormRequest
@@ -47,7 +48,7 @@ class PpidDokumenRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
-     * BUG-006: Conditional validation based on tipe_dokumen value
+     * BUG-006: Conditional validation based on tipe_dokumen value.
      *
      * @return array
      */
@@ -62,16 +63,23 @@ class PpidDokumenRequest extends FormRequest
             'tanggal_publikasi' => 'nullable|date',
         ];
 
-        // BUG-006: Get the tipe_dokumen value from request or existing model
+        // Dokumen yang sedang diubah (route binding {dokumen}); null saat membuat dokumen baru.
+        $existing = $this->route('dokumen');
+
         $tipeDokumen = $this->input('tipe_dokumen');
-        if ($this->ppid_dokumen && empty($tipeDokumen)) {
-            $tipeDokumen = $this->ppid_dokumen->tipe_dokumen;
+        if ($existing instanceof PpidDokumen && empty($tipeDokumen)) {
+            $tipeDokumen = $existing->tipe_dokumen;
         }
+
+        // Berkas lama hanya dipertahankan bila dokumen sudah bertipe file dan punya berkas.
+        $keepsExistingFile = $existing instanceof PpidDokumen
+            && $existing->tipe_dokumen === 'file'
+            && ! empty($existing->file_path);
 
         // Conditional validation based on tipe_dokumen
         if ($tipeDokumen === 'file') {
             // For FILE type: file required if creating, nullable if updating
-            if ($this->ppid_dokumen) {
+            if ($keepsExistingFile) {
                 // Updating: file is nullable (keep existing if not changed)
                 $rules['file_path'] = 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png|mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/jpeg,image/png|max:10240';
             } else {

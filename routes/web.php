@@ -438,6 +438,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                         Route::put('update/{dokumen}', ['as' => 'ppid.dokumen.update', 'uses' => 'PpidDokumenController@update']);
                         Route::delete('destroy/{dokumen}', ['as' => 'ppid.dokumen.destroy', 'uses' => 'PpidDokumenController@destroy']);
                         Route::get('download/{dokumen}', ['as' => 'ppid.dokumen.download', 'uses' => 'PpidDokumenController@download']);
+                        Route::get('preview/{dokumen}', ['as' => 'ppid.dokumen.preview', 'uses' => 'PpidDokumenController@preview']);
                     });
                 });
 

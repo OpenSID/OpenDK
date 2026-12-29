@@ -34,11 +34,14 @@ namespace App\Http\Controllers\Informasi;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PpidPengaturanRequest;
 use App\Models\PpidPengaturan;
+use App\Services\PpidBannerService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 
 class PpidPengaturanController extends Controller
 {
+    public function __construct(private PpidBannerService $banner) {}
+
     public function index(): View
     {
         $page_title = 'Pengaturan PPID';
@@ -51,6 +54,7 @@ class PpidPengaturanController extends Controller
     public function update(PpidPengaturanRequest $request): RedirectResponse
     {
         try {
+            $this->banner->update($request->file('banner'));
             PpidPengaturan::saveAll($request->validated());
 
             return redirect()->route('ppid.pengaturan.index')

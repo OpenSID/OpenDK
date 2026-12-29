@@ -33,18 +33,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 
 class PpidPengaturan extends Model
 {
     use SoftDeletes;
 
     public const BANNER_DEFAULT = 'default-ppid-banner.jpg';
-
-    public const BANNER_DIRECTORY = 'ppid/banner';
 
     protected $table = 'das_ppid_pengaturan';
 
@@ -89,31 +84,11 @@ class PpidPengaturan extends Model
     }
 
     /**
-     * Simpan seluruh pengaturan dari form. Opsi yang tidak dikirim disimpan sebagai daftar kosong.
+     * Simpan opsi pengaturan dari form. Opsi yang tidak dikirim disimpan sebagai daftar kosong.
+     * Banner ditangani PpidBannerService.
      */
-    /**
-     * Simpan banner. Gambar baru disimpan di disk publik (storage/app/public/ppid/banner) dan
-     * berkas lama dihapus. Tanpa gambar baru, banner yang sudah ada dipertahankan.
-     */
-    public static function saveBanner(mixed $banner): void
-    {
-        $old = static::getValue('banner', self::BANNER_DEFAULT);
-        $new = $old;
-
-        if ($banner instanceof UploadedFile) {
-            $new = 'storage/'.$banner->storeAs(self::BANNER_DIRECTORY, $banner->hashName(), 'public');
-        }
-
-        static::setValue('banner', $new, 'Banner PPID');
-
-        if ($new !== $old) {
-            static::deleteBannerFile($old);
-        }
-    }
-
     public static function saveAll(array $input): void
     {
-        static::saveBanner($input['banner'] ?? null);
         static::setValue('memperoleh_informasi', $input['memperoleh_informasi'] ?? [], 'Opsi memperoleh informasi');
         static::setValue('alasan_keberatan', $input['alasan_keberatan'] ?? [], 'Opsi pemohonan keberatan');
         static::setValue('salinan_informasi', $input['salinan_informasi'] ?? [], 'Opsi salinan informasi');
@@ -172,24 +147,6 @@ class PpidPengaturan extends Model
         }
 
         static::forgetCache($key);
-    }
-
-    /**
-     * Hapus berkas banner yang diupload sendiri (hanya di direktori banner PPID).
-     */
-    protected static function deleteBannerFile(string $value): void
-    {
-        $prefix = 'storage/'.self::BANNER_DIRECTORY.'/';
-        if (! Str::startsWith($value, $prefix)) {
-            return;
-        }
-
-        $baseDirectory = realpath(storage_path('app/public/'.self::BANNER_DIRECTORY));
-        $candidate = realpath(storage_path('app/public/'.Str::after($value, 'storage/')));
-
-        if ($baseDirectory !== false && $candidate !== false && Str::startsWith($candidate, $baseDirectory.DIRECTORY_SEPARATOR)) {
-            File::delete($candidate);
-        }
     }
 
     protected static function cacheKey(string $key): string

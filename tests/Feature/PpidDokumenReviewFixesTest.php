@@ -80,6 +80,7 @@ class PpidDokumenReviewFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => $filePath,
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
             'tanggal_publikasi' => now()->toDateString(),
         ]);
 
@@ -97,6 +98,7 @@ class PpidDokumenReviewFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => 'storage/../../.env',
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
             'tanggal_publikasi' => now()->toDateString(),
         ]);
 
@@ -114,6 +116,7 @@ class PpidDokumenReviewFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::Url,
             'url' => 'https://opendesa.id',
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
             'tanggal_publikasi' => now()->toDateString(),
         ]);
 
@@ -134,6 +137,7 @@ class PpidDokumenReviewFixesTest extends TestCase
                 'tipe_dokumen' => PpidTipeDokumenEnum::Url,
                 'url' => 'https://opendesa.id',
                 'status' => PpidStatusEnum::Terbit,
+                'tanggal_publikasi' => '2026-12-01',
                 'tanggal_publikasi' => now()->toDateString(),
             ]);
         }
@@ -170,6 +174,7 @@ class PpidDokumenReviewFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => $file,
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
         ]);
 
         $response->assertSessionHasErrors('file_path');

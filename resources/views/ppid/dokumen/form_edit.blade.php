@@ -84,11 +84,13 @@
 </div>
 
 <div class="form-group">
-    <label class="control-label col-md-3 col-sm-3 col-xs-12">Tanggal Publikasi</label>
+    <label class="control-label col-md-3 col-sm-3 col-xs-12">Tanggal Publikasi <span class="required">*</span></label>
     <div class="col-md-6 col-sm-6 col-xs-12">
         {!! html()->date('tanggal_publikasi', old('tanggal_publikasi', $dokumen->tanggal_publikasi ? $dokumen->tanggal_publikasi->format('Y-m-d') : null))
         ->class('form-control datepicker')
-        ->placeholder('DD/MM/YYYY') !!}
+        ->required()
+        ->placeholder('DD/MM/YYYY')
+        ->required() !!}
     </div>
 </div>
 

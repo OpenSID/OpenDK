@@ -60,7 +60,7 @@ class PpidDokumenRequest extends FormRequest
             'tipe_dokumen' => 'required|in:file,url',
             'ringkasan' => 'nullable|string',
             'status' => 'required|in:terbit,tidak_terbit',
-            'tanggal_publikasi' => 'nullable|date',
+            'tanggal_publikasi' => 'required|date',
         ];
 
         // Dokumen yang sedang diubah (route binding {dokumen}); null saat membuat dokumen baru.
@@ -122,6 +122,7 @@ class PpidDokumenRequest extends FormRequest
             'url.max' => 'URL maksimal 255 karakter.',
             'status.required' => 'Status wajib dipilih.',
             'status.in' => 'Status harus terbit atau tidak_terbit.',
+            'tanggal_publikasi.required' => 'Tanggal publikasi wajib diisi.',
             'tanggal_publikasi.date' => 'Format tanggal publikasi tidak valid.',
         ];
     }

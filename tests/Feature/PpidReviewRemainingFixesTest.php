@@ -77,6 +77,7 @@ class PpidReviewRemainingFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::Url,
             'url' => 'https://opendesa.id',
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
         ]);
 
         $dokumen = PpidDokumen::where('judul', 'Dokumen aman')->first();
@@ -143,6 +144,7 @@ class PpidReviewRemainingFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => 'storage/ppid/dokumen/'.$name,
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
             'tanggal_publikasi' => now()->toDateString(),
         ]);
 
@@ -152,6 +154,7 @@ class PpidReviewRemainingFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::Url,
             'url' => 'https://opendesa.id',
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
         ])->assertRedirect();
 
         $fresh = $dokumen->fresh();
@@ -172,6 +175,7 @@ class PpidReviewRemainingFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::Url,
             'url' => 'https://opendesa.id',
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
             'tanggal_publikasi' => now()->toDateString(),
         ]);
 
@@ -194,6 +198,7 @@ class PpidReviewRemainingFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => $pdf,
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
         ])->assertRedirect(route('ppid.dokumen.index'));
 
         $dokumen = PpidDokumen::where('judul', 'Laporan E2E')->firstOrFail();
@@ -231,6 +236,7 @@ class PpidReviewRemainingFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => 'storage/ppid/dokumen/'.basename($lama),
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
             'tanggal_publikasi' => now()->toDateString(),
         ]);
 
@@ -246,6 +252,7 @@ class PpidReviewRemainingFixesTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => $baru,
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
         ])->assertRedirect();
 
         $fresh = $dokumen->fresh();

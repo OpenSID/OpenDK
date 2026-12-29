@@ -52,6 +52,7 @@ class PpidSecurityReviewTest extends TestCase
             'jenis_dokumen_id' => $dokumen->jenis_dokumen_id,
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
         ])->assertRedirect(route('ppid.dokumen.index'))
             ->assertSessionHasNoErrors();
 
@@ -67,6 +68,7 @@ class PpidSecurityReviewTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::Url,
             'url' => 'https://opendesa.id',
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
             'tanggal_publikasi' => now()->toDateString(),
         ]);
 
@@ -75,6 +77,7 @@ class PpidSecurityReviewTest extends TestCase
             'jenis_dokumen_id' => $dokumen->jenis_dokumen_id,
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
         ])->assertSessionHasErrors('file_path');
 
         expect($dokumen->fresh()->tipe_dokumen)->toBe(PpidTipeDokumenEnum::Url);
@@ -88,6 +91,7 @@ class PpidSecurityReviewTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => $this->pdfUpload(),
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
         ])->assertRedirect();
 
         $dokumen = PpidDokumen::where('judul', 'Privat')->firstOrFail();
@@ -150,6 +154,7 @@ class PpidSecurityReviewTest extends TestCase
             'tipe_dokumen' => PpidTipeDokumenEnum::File,
             'file_path' => 'storage/ppid/dokumen/'.$name,
             'status' => PpidStatusEnum::Terbit,
+            'tanggal_publikasi' => '2026-12-01',
             'tanggal_publikasi' => now()->toDateString(),
         ]);
     }

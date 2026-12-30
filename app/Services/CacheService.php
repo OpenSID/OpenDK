@@ -166,6 +166,7 @@ class CacheService
             if (!empty($cacheKeys)) {
                 foreach ($cacheKeys as $key) {
                     Cache::forget($key);
+                    unset(self::$trackedKeys[$key]);
                 }
                 
                 // Delete records from our cache_keys table
@@ -196,6 +197,7 @@ class CacheService
             if (!empty($cacheKeys)) {
                 foreach ($cacheKeys as $key) {
                     Cache::forget($key);
+                    unset(self::$trackedKeys[$key]);
                 }
                 
                 // Delete records from our cache_keys table
@@ -220,6 +222,7 @@ class CacheService
         try {
             // Remove from Laravel cache
             Cache::forget($key);
+            unset(self::$trackedKeys[$key]);
             
             // Remove from our cache_keys table
             CacheKey::where('key', $key)->delete();
@@ -229,5 +232,38 @@ class CacheService
             Log::error('Failed to remove cache by key: ' . $e->getMessage());
             return false;
         }
-    }  
+    }
+
+    /**
+     * Hapus semua entri cache yang tercatat di cache_keys (cache API frontend).
+     * Cache lain yang tidak tercatat (setting, rate limiter, cadangan API gabungan) tidak tersentuh.
+     *
+     * @return int Jumlah kunci yang dihapus
+     */
+    public function removeAllTracked(): int
+    {
+        $jumlah = 0;
+
+        CacheKey::query()->select(['id', 'key'])->chunkById(500, function ($rows) use (&$jumlah) {
+            foreach ($rows as $row) {
+                Cache::forget($row->key);
+                $jumlah++;
+            }
+
+            CacheKey::whereIn('id', $rows->pluck('id'))->delete();
+        });
+
+        self::flushTrackedKeys();
+
+        return $jumlah;
+    }
+
+    /**
+     * Lupakan penanda kunci yang sudah dicatat di memori proses ini.
+     * Dipakai saat semua baris cache_keys dihapus, dan untuk isolasi antar-test.
+     */
+    public static function flushTrackedKeys(): void
+    {
+        self::$trackedKeys = [];
+    }
 }

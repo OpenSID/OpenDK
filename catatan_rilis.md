@@ -10,6 +10,8 @@ Terimakasih [isi disini] yang telah berkontribusi langsung mengembangkan aplikas
 
 #### BUG
 
+1. [#1882](https://github.com/OpenSID/OpenDK/issues/1882) Fix: Invalidasi cache API belum mencakup FAQ, kategori, statistik penduduk, dan desa; tambah perintah `cache:clear-api` sebagai pengganti flush total saat deploy.
+2. [#1889](https://github.com/OpenSID/OpenDK/issues/1889) fix: hapus endpoint publik DELETE cache API frontend.
 
 #### TEKNIS
 

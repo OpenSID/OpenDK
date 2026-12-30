@@ -46,6 +46,7 @@ use App\Http\Controllers\Setting\JenisPenyakitController;
 use App\Http\Controllers\Setting\KategoriKomplainController;
 use App\Http\Controllers\Setting\NavigationController;
 use App\Http\Controllers\Setting\NavMenuController;
+use App\Http\Controllers\Setting\CacheController;
 use App\Http\Controllers\Setting\PengaturanDatabaseController;
 use App\Http\Controllers\Setting\SlideController;
 use App\Http\Controllers\Setting\TipePotensiController;
@@ -402,6 +403,43 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                     Route::get('getdata', ['as' => 'informasi.komentar-artikel.getdata', 'uses' => 'KomentarArtikelController@getDataKomentar']);
                     Route::patch('update-status', ['as' => 'informasi.komentar-artikel.updateStatus', 'uses' => 'KomentarArtikelController@updateStatus']);
                     Route::delete('destroy/{id}', ['as' => 'informasi.komentar-artikel.destroy', 'uses' => 'KomentarArtikelController@destroy']);
+                });
+
+                // PPID (Pejabat Pengelola Informasi dan Dokumentasi)
+                Route::group(['prefix' => 'ppid', 'middleware' => ['role:administrator-website|super-admin|admin-kecamatan']], function () {
+                    // Pengaturan PPID
+                    Route::group(['prefix' => 'pengaturan'], function () {
+                        Route::get('/', ['as' => 'ppid.pengaturan.index', 'uses' => 'PpidPengaturanController@index']);
+                        Route::post('/', ['as' => 'ppid.pengaturan.update', 'uses' => 'PpidPengaturanController@update']);
+                    });
+
+                    // Jenis Dokumen PPID
+                    Route::group(['prefix' => 'jenis-dokumen'], function () {
+                        Route::get('/', ['as' => 'ppid.jenis-dokumen.index', 'uses' => 'PpidJenisDokumenController@index']);
+                        Route::get('getdata', ['as' => 'ppid.jenis-dokumen.getdata', 'uses' => 'PpidJenisDokumenController@getData']);
+                        Route::get('create', ['as' => 'ppid.jenis-dokumen.create', 'uses' => 'PpidJenisDokumenController@create']);
+                        Route::post('store', ['as' => 'ppid.jenis-dokumen.store', 'uses' => 'PpidJenisDokumenController@store']);
+                        Route::get('show/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.show', 'uses' => 'PpidJenisDokumenController@show']);
+                        Route::get('edit/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.edit', 'uses' => 'PpidJenisDokumenController@edit']);
+                        Route::put('update/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.update', 'uses' => 'PpidJenisDokumenController@update']);
+                        Route::delete('destroy/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.destroy', 'uses' => 'PpidJenisDokumenController@destroy']);
+                        Route::post('toggle-kunci/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.toggle-kunci', 'uses' => 'PpidJenisDokumenController@toggleKunci']);
+                        Route::post('reorder', ['as' => 'ppid.jenis-dokumen.reorder', 'uses' => 'PpidJenisDokumenController@reorder']);
+                    });
+
+                    // Dokumen PPID
+                    Route::group(['prefix' => 'dokumen'], function () {
+                        Route::get('/', ['as' => 'ppid.dokumen.index', 'uses' => 'PpidDokumenController@index']);
+                        Route::get('getdata', ['as' => 'ppid.dokumen.getdata', 'uses' => 'PpidDokumenController@getData']);
+                        Route::get('create', ['as' => 'ppid.dokumen.create', 'uses' => 'PpidDokumenController@create']);
+                        Route::post('store', ['as' => 'ppid.dokumen.store', 'uses' => 'PpidDokumenController@store']);
+                        Route::get('show/{dokumen}', ['as' => 'ppid.dokumen.show', 'uses' => 'PpidDokumenController@show']);
+                        Route::get('edit/{dokumen}', ['as' => 'ppid.dokumen.edit', 'uses' => 'PpidDokumenController@edit']);
+                        Route::put('update/{dokumen}', ['as' => 'ppid.dokumen.update', 'uses' => 'PpidDokumenController@update']);
+                        Route::delete('destroy/{dokumen}', ['as' => 'ppid.dokumen.destroy', 'uses' => 'PpidDokumenController@destroy']);
+                        Route::get('download/{dokumen}', ['as' => 'ppid.dokumen.download', 'uses' => 'PpidDokumenController@download']);
+                        Route::get('preview/{dokumen}', ['as' => 'ppid.dokumen.preview', 'uses' => 'PpidDokumenController@preview']);
+                    });
                 });
 
                 // Form Dokumen
@@ -985,6 +1023,8 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::get('rescan', 'rescan')->name('setting.themes.rescan');
                 Route::post('clear-cache', 'clearCache')->name('setting.themes.clear-cache');
                 Route::delete('destroy/{themes}', 'destroy')->name('setting.themes.destroy');
+                Route::get('pengaturan/{themes}', 'pengaturan')->name('setting.themes.opt');
+                Route::put('pengaturan/{themes}', 'updateOptions')->name('setting.themes.opt.update');
             });
 
             // Theme upload — restricted to super-admin only (CRITICAL security boundary)
@@ -1041,6 +1081,12 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
             Route::group(['prefix' => 'restore-database', 'controller' => PengaturanDatabaseController::class, 'middleware' => ['action_permission:access.setting.database']], function () {
                 Route::get('/', 'restoreDatabase')->name('setting.pengaturan-database.restore');
                 Route::post('/restore-running', 'restoreBackup')->name('setting.pengaturan-database.runrestore');
+            });
+
+            // Pembersihan Cache
+            Route::group(['prefix' => 'cache', 'controller' => CacheController::class, 'middleware' => ['action_permission:access.setting.info_sistem']], function () {
+                Route::get('/', 'index')->name('setting.cache.index');
+                Route::post('/prune', 'prune')->name('setting.cache.prune');
             });
 
             // Jenis Dokumen

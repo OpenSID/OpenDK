@@ -5,5 +5,5 @@
 
 @push('scripts')
     <script src="//cdnjs.cloudflare.com/ajax/libs/less.js/3.0.0/less.min.js"></script>
-    <script src="{{ asset('js/upload_images.js') }}"></script>
+    @vite(['resources/js/upload_images.js'])
 @endpush

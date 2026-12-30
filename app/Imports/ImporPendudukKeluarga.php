@@ -34,6 +34,7 @@ namespace App\Imports;
 use App\Models\DataDesa;
 use App\Models\Keluarga;
 use App\Models\Penduduk;
+use App\Services\ApiCacheInvalidator;
 use Exception;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Arr;
@@ -165,6 +166,9 @@ class ImporPendudukKeluarga implements ToCollection, WithHeadingRow, WithChunkRe
             }
         }
         DB::commit(); // commit data dan simpan ke dalam database
+
+        // updateOrInsert tidak memicu event model, jadi cache statistik dibersihkan di sini.
+        app(ApiCacheInvalidator::class)->bersihkan(Penduduk::class);
 
         // Hapus folder temp ketika sudah selesai
         Storage::deleteDirectory('temp');

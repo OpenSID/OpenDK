@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ asset('/bower_components/admin-lte/dist/css/skins/skin-blue.min.css') }}">
 
     <!-- Admin style -->
-    <link rel="stylesheet" href="{{ asset('/css/admin-style.css') }}">
+    @vite(['resources/css/admin-style.css'])
 
     <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
     <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
@@ -206,7 +206,7 @@ desired effect
 
     <x-modal-alert />
     <x-modal-confirm />
-    <script src="{{ asset('/js/modal-helper.js') }}"></script>
+    @vite(['resources/js/modal-helper.js'])
 
 </body>
 

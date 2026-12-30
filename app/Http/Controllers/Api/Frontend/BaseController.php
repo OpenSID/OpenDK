@@ -31,6 +31,8 @@ class BaseController extends Controller
         $prefix = $this->prefix ?? 'theme:api';
         $key = "{$prefix}:{$method}";
         if (!empty($params)) {
+            // Urutan parameter di query string tidak mengubah hasil, jadi kunci dibuat setelah diurutkan
+            ksort($params);
             $key .= ':' . md5(serialize($params));
         }
         return $key;

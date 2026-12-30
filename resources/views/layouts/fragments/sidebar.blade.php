@@ -27,7 +27,7 @@
 
                 @canany(['access.informasi', 'access.informasi.prosedur', 'access.informasi.regulasi', 'access.informasi.potensi', 'access.informasi.event', 'access.informasi.artikel', 'access.informasi.artikel_kategori', 'access.informasi.komentar_artikel', 'access.informasi.faq',
                     'access.informasi.form_dokumen', 'access.informasi.media_sosial', 'access.informasi.media_terkait', 'access.informasi.sinergi_program'])
-                    <li class="treeview {{ Request::is(['informasi/*']) && ! Request::is(['informasi/ppid*']) ? 'active' : '' }}">
+                    <li class="treeview {{ Request::is(['informasi/*']) && !Request::is(['informasi/ppid*']) ? 'active' : '' }}">
                         <a href="#"><i class="fa fa-archive"></i> <span>Informasi</span>
                             <span class="pull-right-container">
                                 <i class="fa fa-angle-left pull-right"></i>

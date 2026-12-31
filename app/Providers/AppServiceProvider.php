@@ -31,6 +31,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Observers\ApiCacheObserver;
 use App\Rules\SafeFileContent;
 use App\Services\ActivityLogService;
@@ -192,52 +193,98 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Extract dan validasi identifier (email/username) dari request.
+     * Tentukan identifier rate limit sesuai endpoint.
      *
-     * Validasi:
-     * - Harus string, bukan array atau tipe lain
-     * - Batasi panjang maksimal 320 karakter (RFC 5321)
-     * - Hapus null bytes dan control characters
-     * - Validasi format email jika terdeteksi sebagai email
+     * Identifier hanya diambil dari field yang benar-benar dipakai endpoint
+     * tersebut. Field lain (misalnya `email` di endpoint OTP/2FA) diabaikan,
+     * karena klien bisa mengisinya dengan nilai acak di setiap request untuk
+     * mendapat hitungan baru dan melewati batas.
+     *
+     * - POST /login               : input `email`
+     * - POST /otp/request-login   : input `identifier` (email atau nama),
+     *                               dipetakan ke id pengguna bila ditemukan
+     * - POST /2fa/verify-login    : id pengguna di session `two-factor:auth`
+     * - lainnya (/otp/resend, /otp/verify-login): id pengguna yang login,
+     *   atau id pengguna di session `otp_login` / `two-factor:auth`
      */
     protected function extractAndValidateIdentifier(Request $request): ?string
     {
-        $identifier = $request->input('email')
-            ?? $request->input('username')
-            ?? $request->input('identity')
-            ?? $request->input('identifier')
-            ?? data_get($request->session()->get('two-factor:auth'), 'email')
-            ?? data_get($request->session()->get('two-factor:auth'), 'id')
-            ?? data_get($request->session()->get('otp_login'), 'user_id');
+        if ($request->is('login')) {
+            return $this->normalizeIdentifier($request->input('email'));
+        }
 
-        // Return null jika tidak ada
+        if ($request->is('otp/request-login')) {
+            return $this->otpLoginIdentifier($request->input('identifier'));
+        }
+
+        if ($request->is('2fa/verify-login')) {
+            return $this->userIdentifier(data_get($request->session()->get('two-factor:auth'), 'id'));
+        }
+
+        return $this->userIdentifier(
+            $request->user()?->getAuthIdentifier()
+                ?? data_get($request->session()->get('otp_login'), 'user_id')
+                ?? data_get($request->session()->get('two-factor:auth'), 'id')
+        );
+    }
+
+    /**
+     * Identifier untuk /otp/request-login.
+     *
+     * Endpoint ini menerima email atau nama. Agar satu akun tidak mendapat
+     * jatah dua kali lipat (sekali lewat email, sekali lewat nama), identifier
+     * dipetakan ke id pengguna bila penggunanya ditemukan.
+     */
+    protected function otpLoginIdentifier(mixed $value): ?string
+    {
+        $identifier = $this->normalizeIdentifier($value);
+
         if ($identifier === null) {
             return null;
         }
 
-        // Validasi tipe data - harus string
-        if (! is_string($identifier)) {
+        $userId = User::query()
+            ->where('email', $identifier)
+            ->orWhere('name', $identifier)
+            ->value('id');
+
+        return $userId !== null ? $this->userIdentifier($userId) : $identifier;
+    }
+
+    /**
+     * Identifier berbasis id pengguna, diberi awalan agar tidak bertabrakan
+     * dengan identifier berupa email/nama.
+     */
+    protected function userIdentifier(mixed $userId): ?string
+    {
+        $userId = $this->normalizeIdentifier($userId);
+
+        return $userId !== null ? 'user:'.$userId : null;
+    }
+
+    /**
+     * Normalisasi identifier: hanya nilai skalar, tanpa karakter kontrol,
+     * maksimal 320 karakter (RFC 5321), di-trim dan huruf kecil.
+     *
+     * Karakter lain (misalnya `+` pada email) tidak dibuang, supaya dua alamat
+     * yang berbeda tidak berbagi hitungan. Kunci akhirnya di-hash oleh
+     * ThrottleRequests, jadi aman dipakai sebagai cache key.
+     */
+    protected function normalizeIdentifier(mixed $value): ?string
+    {
+        if (! is_scalar($value) || is_bool($value)) {
             return null;
         }
 
-        // Batasi panjang maksimal (RFC 5321: 320 characters)
-        if (strlen($identifier) > 320) {
-            $identifier = substr($identifier, 0, 320);
-        }
-
-        // Hapus null bytes dan control characters
-        $identifier = preg_replace('/[\x00-\x1F\x7F]/', '', $identifier);
+        $identifier = preg_replace('/[\x00-\x1F\x7F]/u', '', (string) $value);
 
         if ($identifier === null) {
             return null;
         }
 
-        $identifier = mb_strtolower(trim($identifier));
+        $identifier = mb_strtolower(trim(mb_substr($identifier, 0, 320)));
 
-        // Hanya izinkan karakter yang aman untuk rate limit key
-        $result = preg_replace('/[^a-z0-9@._-]/', '', $identifier);
-
-        return ($result !== null && $result !== '') ? $result : null;
+        return $identifier !== '' ? $identifier : null;
     }
 
     /**

@@ -260,3 +260,171 @@ test('trusted proxies wildcard is rejected so forwarded headers stay ignored', f
         ->post(route('otp.request-login'), ['identifier' => $user->email])
         ->assertStatus(429);
 });
+
+test('otp request rate limit cannot be bypassed by rotating an unused email field', function () {
+    $user = User::factory()->create([
+        'email' => 'otp-email-rotate@example.com',
+        'name' => 'otp-email-rotate',
+        'password' => Hash::make('password'),
+        'status' => 1,
+        'otp_enabled' => true,
+        'otp_verified' => true,
+        'otp_channel' => 'email',
+    ]);
+
+    // Endpoint ini hanya memakai `identifier`; field `email` yang berganti-ganti
+    // tidak boleh membuat bucket baru.
+    for ($attempt = 0; $attempt < 3; $attempt++) {
+        $this->post(route('otp.request-login'), [
+            'identifier' => $user->email,
+            'email' => "acak{$attempt}@example.com",
+        ])->assertRedirect(route('otp.verify-login'));
+    }
+
+    $this->post(route('otp.request-login'), [
+        'identifier' => $user->email,
+        'email' => 'acak99@example.com',
+    ])->assertStatus(429);
+});
+
+test('otp resend rate limit uses the pending login session, not the email field', function () {
+    $user = User::factory()->create([
+        'email' => 'otp-resend-rotate@example.com',
+        'name' => 'otp-resend-rotate',
+        'password' => Hash::make('password'),
+        'status' => 1,
+        'otp_enabled' => true,
+        'otp_verified' => true,
+        'otp_channel' => 'email',
+    ]);
+
+    session([
+        'otp_login' => [
+            'user_id' => $user->id,
+            'sent_at' => now()->timestamp,
+        ],
+    ]);
+
+    for ($attempt = 0; $attempt < 3; $attempt++) {
+        $response = $this->post(route('otp.resend'), [
+            'purpose' => 'login',
+            'email' => "acak{$attempt}@example.com",
+        ]);
+
+        expect($response->getStatusCode())->not->toBe(429);
+    }
+
+    $this->post(route('otp.resend'), [
+        'purpose' => 'login',
+        'email' => 'acak99@example.com',
+    ])->assertStatus(429);
+});
+
+test('2fa verification rate limit cannot be bypassed by rotating an unused email field', function () {
+    $user = User::factory()->create([
+        'email' => '2fa-email-rotate@example.com',
+        'password' => Hash::make('password'),
+        'status' => 1,
+        'two_fa_enabled' => true,
+        'otp_verified' => true,
+        'otp_channel' => 'email',
+    ]);
+
+    app(OtpService::class)->generateAndSave($user, 'email', $user->email, '2fa_login');
+
+    session([
+        'two-factor:auth' => [
+            'id' => $user->id,
+            'email' => $user->email,
+        ],
+    ]);
+
+    for ($attempt = 0; $attempt < 10; $attempt++) {
+        $this->from(route('2fa.verify-login'))->post(route('2fa.verify-login'), [
+            'otp' => '000000',
+            'email' => "acak{$attempt}@example.com",
+        ])->assertRedirect();
+    }
+
+    $this->post(route('2fa.verify-login'), [
+        'otp' => '000000',
+        'email' => 'acak99@example.com',
+    ])->assertStatus(429);
+});
+
+test('otp request shares one bucket whether the account is named by email or by name', function () {
+    $user = User::factory()->create([
+        'email' => 'otp-name-email@example.com',
+        'name' => 'otp-name-email',
+        'password' => Hash::make('password'),
+        'status' => 1,
+        'otp_enabled' => true,
+        'otp_verified' => true,
+        'otp_channel' => 'email',
+    ]);
+
+    foreach ([$user->email, $user->name, $user->email] as $identifier) {
+        $this->post(route('otp.request-login'), [
+            'identifier' => $identifier,
+        ])->assertRedirect(route('otp.verify-login'));
+    }
+
+    $this->post(route('otp.request-login'), [
+        'identifier' => $user->name,
+    ])->assertStatus(429);
+});
+
+test('login rate limit keeps plus-addressed emails in their own bucket', function () {
+    $plusUser = User::factory()->create([
+        'email' => 'login+tag@example.com',
+        'password' => Hash::make('password'),
+        'status' => 1,
+    ]);
+
+    $plainUser = User::factory()->create([
+        'email' => 'logintag@example.com',
+        'password' => Hash::make('password'),
+        'status' => 1,
+    ]);
+
+    for ($attempt = 0; $attempt < 10; $attempt++) {
+        $this->from(route('login'))->post(route('login'), [
+            'email' => $plusUser->email,
+            'password' => 'wrong-password',
+        ])->assertRedirect(route('login'));
+    }
+
+    $this->post(route('login'), [
+        'email' => $plusUser->email,
+        'password' => 'wrong-password',
+    ])->assertStatus(429);
+
+    $this->from(route('login'))->post(route('login'), [
+        'email' => $plainUser->email,
+        'password' => 'wrong-password',
+    ])->assertRedirect(route('login'));
+});
+
+test('trusted proxies catch-all ranges are rejected so forwarded headers stay ignored', function (string $range) {
+    config(['security.trusted_proxies' => $range]);
+
+    $user = User::factory()->create([
+        'email' => 'otp-catch-all-'.md5($range).'@example.com',
+        'name' => 'otp-catch-all-'.md5($range),
+        'password' => Hash::make('password'),
+        'status' => 1,
+        'otp_enabled' => true,
+        'otp_verified' => true,
+        'otp_channel' => 'email',
+    ]);
+
+    for ($attempt = 0; $attempt < 3; $attempt++) {
+        $this->withHeader('X-Forwarded-For', "203.0.113.{$attempt}")
+            ->post(route('otp.request-login'), ['identifier' => $user->email])
+            ->assertRedirect(route('otp.verify-login'));
+    }
+
+    $this->withHeader('X-Forwarded-For', '203.0.113.99')
+        ->post(route('otp.request-login'), ['identifier' => $user->email])
+        ->assertStatus(429);
+})->with(['0.0.0.0/0', '::/0']);

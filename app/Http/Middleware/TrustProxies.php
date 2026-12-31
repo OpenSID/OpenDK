@@ -74,8 +74,8 @@ class TrustProxies extends Middleware
     /**
      * Override untuk mendapatkan proxy dari environment variable.
      *
-     * PENTING: TRUST_PROXIES=* TIDAK diizinkan karena risiko IP spoofing.
-     * Jika TRUST_PROXIES diisi '*', akan diabaikan dan return null.
+     * PENTING: TRUST_PROXIES=* (atau range /0 seperti 0.0.0.0/0) TIDAK
+     * diizinkan karena risiko IP spoofing; nilai tersebut diabaikan.
      *
      * @return array<int, string>|string|null
      */
@@ -93,12 +93,41 @@ class TrustProxies extends Middleware
         $validProxies = [];
 
         foreach ($proxies as $proxy) {
-            // Validasi IPv4, IPv6, atau CIDR range
-            if (filter_var($proxy, FILTER_VALIDATE_IP) || preg_match('/^[\da-fA-F.:]+\/\d+$/', $proxy)) {
+            if ($this->isValidProxy($proxy)) {
                 $validProxies[] = $proxy;
             }
         }
 
         return empty($validProxies) ? null : array_values($validProxies);
+    }
+
+    /**
+     * Validasi satu entri proxy: alamat IPv4/IPv6 atau range CIDR.
+     *
+     * Range dengan prefix /0 (misalnya 0.0.0.0/0 atau ::/0) ditolak karena
+     * sama saja dengan '*': mempercayai semua alamat.
+     */
+    protected function isValidProxy(string $proxy): bool
+    {
+        if (filter_var($proxy, FILTER_VALIDATE_IP)) {
+            return true;
+        }
+
+        if (! preg_match('/^([\da-fA-F.:]+)\/(\d{1,3})$/', $proxy, $matches)) {
+            return false;
+        }
+
+        [, $address, $prefix] = $matches;
+        $prefix = (int) $prefix;
+
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return $prefix >= 1 && $prefix <= 32;
+        }
+
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            return $prefix >= 1 && $prefix <= 128;
+        }
+
+        return false;
     }
 }

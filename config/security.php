@@ -9,8 +9,9 @@ return [
     |
     | Daftar IP/CIDR reverse proxy yang dipercaya (dipisah koma), misalnya
     | Nginx atau Cloudflare. Kosong berarti tidak ada proxy yang dipercaya,
-    | sehingga header X-Forwarded-For dari klien diabaikan. Nilai '*' ditolak
-    | di App\Http\Middleware\TrustProxies karena memungkinkan IP spoofing.
+    | sehingga header X-Forwarded-For dari klien diabaikan. Nilai '*' dan range
+    | /0 (0.0.0.0/0, ::/0) ditolak di App\Http\Middleware\TrustProxies karena
+    | memungkinkan IP spoofing.
     |
     */
 

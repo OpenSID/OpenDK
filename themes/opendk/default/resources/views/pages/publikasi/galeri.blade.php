@@ -49,7 +49,7 @@
 
                 // Make API call to get galeri
                 $.ajax({
-                    url: '{!! $urlApi !!}/galeri?filter[status]=1&filter[album.slug]={!! $slug !!}&page[number]=' + page,
+                    url: '{!! $urlApi !!}/galeri?filter[status]=1&filter[album.slug]=' + encodeURIComponent(@json($slug)) + '&page[number]=' + page,
                     method: 'GET',
                     success: function(response) {
                         var items = response.data || response;

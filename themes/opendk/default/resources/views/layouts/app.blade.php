@@ -36,19 +36,17 @@
     <link rel="mask-icon" href="{{ is_logo($profil->file_logo) }}" color="#5bbad5">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}" />
 
-    <link href="{{ asset('/css/placeholder-loading.css') }}" rel="stylesheet">
+    @vite(['themes/opendk/default/resources/css/placeholder-loading.css'], 'themes/opendk/default/build')
     <link rel="stylesheet" href="{{ asset('/bower_components/bootstrap/dist/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('/bower_components/font-awesome/css/font-awesome.min.css') }}">
     @stack('css')
-    <link rel="stylesheet" href="{{ asset('/css/slider.css') }}">
+    @vite(['themes/opendk/default/resources/css/slider.css'], 'themes/opendk/default/build')
     <link rel="stylesheet" href="{{ asset('/bower_components/admin-lte/dist/css/AdminLTE.min.css') }}">
     <link rel="stylesheet" href="{{ asset('/bower_components/admin-lte/dist/css/skins/skin-blue.min.css') }}">
     <!-- Link Swiper's CSS -->
     <link rel="stylesheet" href="{{ asset('/css/swiper.min.css') }}" />
-    <link rel="stylesheet" href="{{ asset('/css/custom.css') }}">
-    <link
-        href="https://fonts.googleapis.com/css?family=Nunito+Sans:400,400i,600,600i,700,700i|Roboto+Condensed:400,700,700i|Roboto:400,400i,500,500i,700,700i&display=swap"
-        rel="stylesheet">
+    @vite(['themes/opendk/default/resources/css/custom.css'], 'themes/opendk/default/build')
+    <link href="https://fonts.googleapis.com/css?family=Nunito+Sans:400,400i,600,600i,700,700i|Roboto+Condensed:400,700,700i|Roboto:400,400i,500,500i,700,700i&display=swap" rel="stylesheet">
     <script src="{{ asset('/bower_components/jquery/dist/jquery.min.js') }}"></script>
 </head>
 
@@ -110,9 +108,9 @@
     <script async defer src="{{ asset('js/github-buttons/buttons.min.js') }}"></script>
     <!-- Swiper JS -->
     <script src="{{ asset('js/swiper.min.js') }}"></script>
-    <script src="{{ asset('/js/custom.js') }}"></script>
+    @vite(['themes/opendk/default/resources/js/custom.js'], 'themes/opendk/default/build')
     @includeWhen(config('setting.dukungan_disabilitas'), 'partials.sienna_accessibility')
-    @include( 'components.website-data')
+    @include('components.website-data')
     @stack('scripts')
 </body>
 

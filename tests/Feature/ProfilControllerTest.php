@@ -349,3 +349,38 @@ test('letak geografis gabungan page renders when polygon path is empty', functio
         return $viewDataUmum === null || $viewDataUmum->path === null;
     });
 });
+
+test('letak geografis gabungan meng-escape nama desa dan path terhadap penutupan tag script', function () {
+    \Illuminate\Support\Facades\Cache::flush();
+
+    Http::fake([
+        '*' => Http::response([
+            'data' => [
+                [
+                    'attributes' => [
+                        'kode_desa' => '3171012001',
+                        'nama_desa' => 'Desa </script><script>alert(1)</script>',
+                        'path' => [[106.8, -6.2], [106.9, -6.2], [106.9, -6.3]],
+                    ],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    SettingAplikasi::updateOrCreate(
+        ['key' => 'sinkronisasi_database_gabungan'],
+        ['value' => '1']
+    );
+
+    DataUmum::query()->update([
+        'path' => json_encode([['label' => '</script><script>alert(2)</script>']]),
+    ]);
+
+    $response = $this->get(route('profil.letak-geografis'));
+
+    $response->assertStatus(200);
+    expect($response->getContent())
+        ->not->toContain('</script><script>alert(1)</script>')
+        ->not->toContain('</script><script>alert(2)</script>')
+        ->toContain('u003C');
+});

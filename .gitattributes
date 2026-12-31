@@ -19,3 +19,6 @@
 /phpcs.xml export-ignore
 /phpunit.xml export-ignore
 /webpack.mix.js export-ignore
+
+# Diisi otomatis oleh git archive (zip rilis GitHub): commit dan waktu commit
+/version.json export-subst

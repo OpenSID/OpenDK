@@ -15,12 +15,11 @@
                             <div class="user-block">
 
                                 {{-- di ambil dari detail_penduduk - api database gabungan --}}
-                                @if(!empty($item->detail_penduduk))
-                                <img class="img-circle img-bordered-sm" src="{{ is_user(json_decode($item->detail_penduduk)->foto, json_decode($item->detail_penduduk)->sex) }}" alt="user image">
+                                @if (!empty($item->detail_penduduk))
+                                    <img class="img-circle img-bordered-sm" src="{{ is_user(json_decode($item->detail_penduduk)->foto, json_decode($item->detail_penduduk)->sex) }}" alt="user image">
                                 @else
-
-                                {{-- diambil dari relasi penduduk --}}
-                                <img class="img-circle img-bordered-sm" src="{{ is_user($item?->penduduk?->foto, $item?->penduduk?->sex) }}" alt="user image">
+                                    {{-- diambil dari relasi penduduk --}}
+                                    <img class="img-circle img-bordered-sm" src="{{ is_user($item?->penduduk?->foto, $item?->penduduk?->sex) }}" alt="user image">
                                 @endif
 
                                 <span class="username">
@@ -30,7 +29,7 @@
                                 <span class="description">{{ auth()->guest() && $item->anonim ? 'Anonim' : $item->nama }} melaporkan - {{ diff_for_humans($item->created_at) }}</span>
                             </div>
                             <p>
-                                {!! get_words($item->laporan, 35) !!} ...
+                                {{ get_words($item->laporan, 35) }} ...
                             </p>
                             <ul class="list-inline">
                                 <li><a href="{{ route('sistem-komplain.komplain', $item->slug) }}" class="link-black text-sm"><i class="fa fa-comments-o margin-r-5"></i> Tindak Lanjut Laporan ({{ count($item->jawabs) }})</a></li>

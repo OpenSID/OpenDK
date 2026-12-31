@@ -31,6 +31,7 @@
 
 namespace App\Providers;
 
+use App\Observers\ApiCacheObserver;
 use App\Rules\SafeFileContent;
 use App\Services\ActivityLogService;
 use App\Services\CacheService;
@@ -60,6 +61,9 @@ class AppServiceProvider extends ServiceProvider
             return new CacheService();
         });
 
+        // Scoped: memo nilai tema aktif hidup selama satu request atau satu job antrean (di-reset Laravel).
+        $this->app->scoped(\App\Services\ThemeOptionService::class);
+
         /*
         |----------------------------------------------------------------------
         | Class Aliases (pengganti aliases di config/app.php L10-style)
@@ -87,6 +91,11 @@ class AppServiceProvider extends ServiceProvider
 
         Paginator::useBootstrap();
         $this->paginate();
+
+        // Bersihkan cache API frontend saat model di peta theme-api.invalidasi berubah
+        foreach (array_keys(config('theme-api.invalidasi', [])) as $model) {
+            $model::observe(ApiCacheObserver::class);
+        }
 
         if (sudahInstal()) {
             $this->penduduk();

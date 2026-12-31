@@ -3,19 +3,72 @@
 namespace App\Http\Controllers\BackEnd;
 
 use App\Http\Controllers\BackEndController;
+use App\Http\Requests\ThemeOptionsRequest;
 use App\Models\Themes;
+use App\Services\ActivityLogService;
+use App\Services\ThemeOptionService;
 use App\Services\ThemeService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 
 class ThemesController extends BackEndController
 {
     protected ThemeService $themeService;
 
-    public function __construct(ThemeService $themeService)
+    protected ThemeOptionService $themeOptionService;
+
+    public function __construct(ThemeService $themeService, ThemeOptionService $themeOptionService)
     {
         parent::__construct();
         $this->themeService = $themeService;
+        $this->themeOptionService = $themeOptionService;
+    }
+
+    public function pengaturan(Themes $themes): View
+    {
+        $galat = null;
+
+        try {
+            $definisi = $this->themeOptionService->definitions($themes);
+            $nilai = $this->themeOptionService->values($themes);
+        } catch (\RuntimeException $e) {
+            $galat = $e->getMessage();
+            $definisi = collect();
+            $nilai = [];
+        }
+
+        return view('backend.themes.pengaturan', [
+            'page_title' => 'Pengaturan Tema',
+            'page_description' => $themes->name,
+            'themes' => $themes,
+            'grup' => $definisi->groupBy(fn (array $opsi) => $opsi['group'] ?? 'Umum'),
+            'nilai' => $nilai,
+            'galat' => $galat,
+        ]);
+    }
+
+    public function updateOptions(ThemeOptionsRequest $request, Themes $themes): RedirectResponse
+    {
+        $opsi = $request->validated('opsi', []);
+        $hapus = $request->validated('hapus', []);
+
+        try {
+            $this->themeOptionService->save($themes, $opsi, $hapus);
+        } catch (\RuntimeException $e) {
+            return redirect()->route('setting.themes.opt', $themes->id)
+                ->with('error', 'Pengaturan tidak bisa disimpan: ' . $e->getMessage());
+        }
+
+        $this->themeService->clearCache();
+
+        ActivityLogService::log('pengaturan tema', 'Pengaturan tema ' . $themes->slug . ' diperbarui', [
+            'tema' => $themes->slug,
+            'opsi' => array_keys($opsi),
+        ]);
+
+        return redirect()->route('setting.themes.opt', $themes->id)
+            ->with('success', 'Pengaturan tema berhasil disimpan');
     }
 
     public function index(): View

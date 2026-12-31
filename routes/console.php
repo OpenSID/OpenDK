@@ -60,3 +60,5 @@ Artisan::command('inspire', function () {
 | Schedule::command('backup:run')->daily();
 |
 */
+
+Schedule::command('cache:prune-api')->daily();

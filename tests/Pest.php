@@ -161,3 +161,37 @@ function getTestConnection()
 {
     return DB::connection(config('database.testing.default', 'sqlite'));
 }
+
+/*
+|--------------------------------------------------------------------------
+| Fixture tema untuk tes pengaturan tema
+|--------------------------------------------------------------------------
+|
+| Tema bawaan selain `default` (buen, lentera, dst.) tidak ada di repo (lihat
+| .gitignore /themes/opendk/*), sehingga tes tidak boleh bergantung padanya.
+| Fixture dibuat di storage/framework/testing dan dihapus setelah tiap tes.
+|
+*/
+
+function buatTemaFixture(?string $isiConfig = null): \App\Models\Themes
+{
+    $folder = storage_path('framework/testing/tema-fixture/' . uniqid('t', true));
+    \Illuminate\Support\Facades\File::ensureDirectoryExists($folder);
+
+    if ($isiConfig !== null) {
+        \Illuminate\Support\Facades\File::put($folder . '/config.json', $isiConfig);
+    }
+
+    return \App\Models\Themes::create([
+        'vendor' => 'uji',
+        'name' => 'fixture-' . uniqid(),
+        'version' => '1.0.0',
+        'path' => $folder . '/',
+        'active' => 0,
+        'system' => 0,
+    ]);
+}
+
+afterEach(function () {
+    \Illuminate\Support\Facades\File::deleteDirectory(storage_path('framework/testing/tema-fixture'));
+});

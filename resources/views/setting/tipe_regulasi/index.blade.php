@@ -26,7 +26,7 @@
                         <thead>
                             <tr>
                                 <th style="max-width: 100px;">Aksi</th>
-                                <th>Nama Kategori</th>
+                                <th>Nama Tipe</th>
                             </tr>
                         </thead>
                     </table>

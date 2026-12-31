@@ -62,7 +62,7 @@
             function loadGaleriDetail() {
                 // Make API call to get galeri by slug
                 $.ajax({
-                    url: '{!! $urlApi !!}/galeri?filter[status]=1&filter[slug]={!! $slug !!}',
+                    url: '{!! $urlApi !!}/galeri?filter[status]=1&filter[slug]=' + encodeURIComponent(@json($slug)),
                     method: 'GET',
                     success: function(response) {
                         if (response.data && response.data.length > 0) {

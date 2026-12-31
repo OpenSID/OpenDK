@@ -189,7 +189,7 @@ class ProsedurController extends Controller
             return back()->withInput()->with('error', 'Prosedur gagal dihapus!');
         }
 
-        return redirect()->route('informasi.prosedur.index')->with('success', 'Prosedur berhasil disimpan!');
+        return redirect()->route('informasi.prosedur.index')->with('success', 'Prosedur berhasil dihapus!');
     }
 
     public function download(Prosedur $prosedur)

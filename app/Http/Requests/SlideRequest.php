@@ -52,10 +52,25 @@ class SlideRequest extends FormRequest
      */
     public function rules()
     {
+        // Gambar wajib saat tambah slide; saat ubah, gambar lama tetap dipakai bila tidak diunggah ulang.
+        $gambarRule = $this->isMethod('post') ? 'required|' : '';
+
         return [
             'judul' => 'required',
             'deskripsi' => 'required',
-            'gambar' => 'file|mimes:jpg,jpeg,png' . (\App\Services\FileUploadService::isLimitEnabled() ? '|max:2048' : '') . '|valid_file',
+            'gambar' => $gambarRule . 'file|mimes:jpg,jpeg,png' . (\App\Services\FileUploadService::isLimitEnabled() ? '|max:2048' : '') . '|valid_file',
+        ];
+    }
+
+    /**
+     * Get the custom error messages for the defined validation rules.
+     *
+     * @return array
+     */
+    public function messages()
+    {
+        return [
+            'gambar.required' => 'Isian Gambar wajib diisi.',
         ];
     }
 }

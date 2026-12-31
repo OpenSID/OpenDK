@@ -46,6 +46,7 @@ use App\Http\Controllers\Setting\JenisPenyakitController;
 use App\Http\Controllers\Setting\KategoriKomplainController;
 use App\Http\Controllers\Setting\NavigationController;
 use App\Http\Controllers\Setting\NavMenuController;
+use App\Http\Controllers\Setting\CacheController;
 use App\Http\Controllers\Setting\PengaturanDatabaseController;
 use App\Http\Controllers\Setting\SlideController;
 use App\Http\Controllers\Setting\TipePotensiController;
@@ -125,7 +126,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
             Route::post('/otp/request-activation', 'OtpController@requestActivation')->name('otp.request-activation');
             Route::get('/otp/verify-activation', 'OtpController@showVerifyActivationForm')->name('otp.verify-activation');
             Route::post('/otp/verify-activation', 'OtpController@verifyActivation');
-            Route::get('/otp/deactivate', 'OtpController@deactivate')->name('otp.deactivate');
+            Route::post('/otp/deactivate', 'OtpController@deactivate')->name('otp.deactivate');
         });
 
         // OTP Login (guest only)
@@ -162,7 +163,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
         Route::post('/2fa/request-activation', 'TwoFactorController@requestActivation')->name('2fa.request-activation');
         Route::get('/2fa/verify-activation', 'TwoFactorController@showVerifyActivationForm')->name('2fa.verify-activation');
         Route::post('/2fa/verify-activation', 'TwoFactorController@verifyActivation');
-        Route::get('/2fa/deactivate', 'TwoFactorController@deactivate')->name('2fa.deactivate');
+        Route::post('/2fa/deactivate', 'TwoFactorController@deactivate')->name('2fa.deactivate');
     });
 
     // Profile Routes (User Profile Management)
@@ -192,7 +193,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
         Route::namespace('\App\Http\Controllers\FrontEnd')->group(function () {
             Route::get('/', 'PageController@index')->name('beranda');
             Route::get('berita-desa', 'PageController@beritaDesa')->name('berita-desa');
-            Route::get('filter-berita-desa', 'PageController@filterFeeds')->name('filter-berita-desa');            
+            Route::get('filter-berita-desa', 'PageController@filterFeeds')->name('filter-berita-desa');
 
             /* route kategori */
             // Redirect dari /kategori ke halaman home secara permanent
@@ -303,6 +304,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::post('tracking', ['as' => 'sistem-komplain.tracking', 'uses' => 'SistemKomplainController@tracking']);
                 Route::post('reply/{id}', ['as' => 'sistem-komplain.reply', 'uses' => 'SistemKomplainController@reply']);
                 Route::get('jawabans', ['as' => 'sistem-komplain.jawabans', 'uses' => 'SistemKomplainController@getJawabans']);
+                Route::post('kepuasan/{slug}', ['as' => 'sistem-komplain.kepuasan', 'uses' => 'SistemKomplainController@kepuasan']);
             });
         });
     });
@@ -380,7 +382,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                     Route::get('create', ['as' => 'informasi.faq.create', 'uses' => 'FaqController@create']);
                     Route::post('store', ['as' => 'informasi.faq.store', 'uses' => 'FaqController@store']);
                     Route::get('edit/{id}', ['as' => 'informasi.faq.edit', 'uses' => 'FaqController@edit']);
-                    Route::post('update/{id}', ['as' => 'informasi.faq.update', 'uses' => 'FaqController@update']);
+                    Route::put('update/{id}', ['as' => 'informasi.faq.update', 'uses' => 'FaqController@update']);
                     Route::delete('destroy/{id}', ['as' => 'informasi.faq.destroy', 'uses' => 'FaqController@destroy']);
                 });
 
@@ -390,7 +392,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                     Route::get('create', ['as' => 'informasi.artikel.create', 'uses' => 'ArtikelController@create']);
                     Route::post('store', ['as' => 'informasi.artikel.store', 'uses' => 'ArtikelController@store']);
                     Route::get('edit/{artikel}', ['as' => 'informasi.artikel.edit', 'uses' => 'ArtikelController@edit']);
-                    Route::post('update/{artikel}', ['as' => 'informasi.artikel.update', 'uses' => 'ArtikelController@update']);
+                    Route::put('update/{artikel}', ['as' => 'informasi.artikel.update', 'uses' => 'ArtikelController@update']);
                     Route::delete('destroy/{artikel}', ['as' => 'informasi.artikel.destroy', 'uses' => 'ArtikelController@destroy']);
                     Route::post('getdata', ['as' => 'informasi.artikel.getdata', 'uses' => 'ArtikelController@getDataArtikel']);
                 });
@@ -410,8 +412,45 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::prefix('komentar-artikel')->middleware(['action_permission:access.informasi.komentar_artikel'])->withoutMiddleware('xss_sanitization')->group(function () {
                     Route::get('/', ['as' => 'informasi.komentar-artikel.index', 'uses' => 'KomentarArtikelController@index']);
                     Route::get('getdata', ['as' => 'informasi.komentar-artikel.getdata', 'uses' => 'KomentarArtikelController@getDataKomentar']);
-                    Route::post('update-status', ['as' => 'informasi.komentar-artikel.updateStatus', 'uses' => 'KomentarArtikelController@updateStatus']);
+                    Route::patch('update-status', ['as' => 'informasi.komentar-artikel.updateStatus', 'uses' => 'KomentarArtikelController@updateStatus']);
                     Route::delete('destroy/{id}', ['as' => 'informasi.komentar-artikel.destroy', 'uses' => 'KomentarArtikelController@destroy']);
+                });
+
+                // PPID (Pejabat Pengelola Informasi dan Dokumentasi)
+                Route::group(['prefix' => 'ppid', 'middleware' => ['role:administrator-website|super-admin|admin-kecamatan']], function () {
+                    // Pengaturan PPID
+                    Route::group(['prefix' => 'pengaturan'], function () {
+                        Route::get('/', ['as' => 'ppid.pengaturan.index', 'uses' => 'PpidPengaturanController@index']);
+                        Route::post('/', ['as' => 'ppid.pengaturan.update', 'uses' => 'PpidPengaturanController@update']);
+                    });
+
+                    // Jenis Dokumen PPID
+                    Route::group(['prefix' => 'jenis-dokumen'], function () {
+                        Route::get('/', ['as' => 'ppid.jenis-dokumen.index', 'uses' => 'PpidJenisDokumenController@index']);
+                        Route::get('getdata', ['as' => 'ppid.jenis-dokumen.getdata', 'uses' => 'PpidJenisDokumenController@getData']);
+                        Route::get('create', ['as' => 'ppid.jenis-dokumen.create', 'uses' => 'PpidJenisDokumenController@create']);
+                        Route::post('store', ['as' => 'ppid.jenis-dokumen.store', 'uses' => 'PpidJenisDokumenController@store']);
+                        Route::get('show/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.show', 'uses' => 'PpidJenisDokumenController@show']);
+                        Route::get('edit/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.edit', 'uses' => 'PpidJenisDokumenController@edit']);
+                        Route::put('update/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.update', 'uses' => 'PpidJenisDokumenController@update']);
+                        Route::delete('destroy/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.destroy', 'uses' => 'PpidJenisDokumenController@destroy']);
+                        Route::post('toggle-kunci/{jenis_dokumen}', ['as' => 'ppid.jenis-dokumen.toggle-kunci', 'uses' => 'PpidJenisDokumenController@toggleKunci']);
+                        Route::post('reorder', ['as' => 'ppid.jenis-dokumen.reorder', 'uses' => 'PpidJenisDokumenController@reorder']);
+                    });
+
+                    // Dokumen PPID
+                    Route::group(['prefix' => 'dokumen'], function () {
+                        Route::get('/', ['as' => 'ppid.dokumen.index', 'uses' => 'PpidDokumenController@index']);
+                        Route::get('getdata', ['as' => 'ppid.dokumen.getdata', 'uses' => 'PpidDokumenController@getData']);
+                        Route::get('create', ['as' => 'ppid.dokumen.create', 'uses' => 'PpidDokumenController@create']);
+                        Route::post('store', ['as' => 'ppid.dokumen.store', 'uses' => 'PpidDokumenController@store']);
+                        Route::get('show/{dokumen}', ['as' => 'ppid.dokumen.show', 'uses' => 'PpidDokumenController@show']);
+                        Route::get('edit/{dokumen}', ['as' => 'ppid.dokumen.edit', 'uses' => 'PpidDokumenController@edit']);
+                        Route::put('update/{dokumen}', ['as' => 'ppid.dokumen.update', 'uses' => 'PpidDokumenController@update']);
+                        Route::delete('destroy/{dokumen}', ['as' => 'ppid.dokumen.destroy', 'uses' => 'PpidDokumenController@destroy']);
+                        Route::get('download/{dokumen}', ['as' => 'ppid.dokumen.download', 'uses' => 'PpidDokumenController@download']);
+                        Route::get('preview/{dokumen}', ['as' => 'ppid.dokumen.preview', 'uses' => 'PpidDokumenController@preview']);
+                    });
                 });
 
                 // Form Dokumen
@@ -464,7 +503,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                     Route::get('edit/{sinergi}', ['as' => 'informasi.sinergi-program.edit', 'uses' => 'SinergiProgramController@edit']);
                     Route::put('update/{sinergi}', ['as' => 'informasi.sinergi-program.update', 'uses' => 'SinergiProgramController@update']);
                     Route::delete('destroy/{sinergi}', ['as' => 'informasi.sinergi-program.destroy', 'uses' => 'SinergiProgramController@destroy']);
-                    Route::get('urut/{sinergi}/{arah}', ['as' => 'informasi.sinergi-program.urut', 'uses' => 'SinergiProgramController@urut']);
+                    Route::post('urut/{sinergi}/{arah}', ['as' => 'informasi.sinergi-program.urut', 'uses' => 'SinergiProgramController@urut']);
                 });
             });
         });
@@ -481,7 +520,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                     Route::get('getdata', ['as' => 'publikasi.album.getdata', 'uses' => 'AlbumController@getDataAlbum']);
                     Route::post('store', ['as' => 'publikasi.album.store', 'uses' => 'AlbumController@store']);
                     Route::put('status/{album}', ['as' => 'publikasi.album.status', 'uses' => 'AlbumController@status']);
-                    Route::put('show/{album}', ['as' => 'publikasi.album.show', 'uses' => 'AlbumController@show']);
+                    Route::get('show/{album}', ['as' => 'publikasi.album.show', 'uses' => 'AlbumController@show']);
                     Route::get('edit/{album}', ['as' => 'publikasi.album.edit', 'uses' => 'AlbumController@edit']);
                     Route::put('update/{album}', ['as' => 'publikasi.album.update', 'uses' => 'AlbumController@update']);
                     Route::delete('destroy/{album}', ['as' => 'publikasi.album.destroy', 'uses' => 'AlbumController@destroy']);
@@ -542,7 +581,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                     Route::get('/', ['as' => 'data.data-umum.index', 'uses' => 'DataUmumController@index']);
                     Route::get('getdataajax', ['as' => 'data.data-umum.getdataajax', 'uses' => 'DataUmumController@getDataUmumAjax']);
                     Route::put('update/{id}', ['as' => 'data.data-umum.update', 'uses' => 'DataUmumController@update']);
-                    Route::get('resetpeta/{id}', ['as' => 'data.data-umum.resetpeta', 'uses' => 'DataUmumController@resetPeta']);
+                    Route::patch('resetpeta/{id}', ['as' => 'data.data-umum.resetpeta', 'uses' => 'DataUmumController@resetPeta']);
                 });
 
                 // Data Desa
@@ -578,7 +617,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::post('jabatan/getdata', ['as' => 'data.jabatan.getdata.post', 'uses' => 'JabatanController@index'])->middleware(['action_permission:access.data.jabatan']);
 
                 // Pengurus
-                Route::post('pengurus/lock/{id}/{status}', ['as' => 'data.pengurus.lock', 'uses' => 'PengurusController@lock'])->middleware(['action_permission:access.data.pengurus']);
+                Route::patch('pengurus/lock/{id}/{status}', ['as' => 'data.pengurus.lock', 'uses' => 'PengurusController@lock'])->middleware(['action_permission:access.data.pengurus']);
                 Route::post('pengurus/getdata', ['as' => 'data.pengurus.getdata.post', 'uses' => 'PengurusController@index'])->middleware(['action_permission:access.data.pengurus']);
                 Route::resource('pengurus', 'PengurusController', ['as' => 'data'])->middleware(['action_permission:access.data.pengurus'])->except(['show']);
                 Route::get('pengurus/bagan', ['as' => 'data.pengurus.bagan', 'uses' => 'PengurusController@bagan'])->middleware(['action_permission:access.data.pengurus']);
@@ -853,6 +892,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::post('/read/multiple', ['as' => 'pesan.read.multiple', 'uses' => 'PesanController@setMultipleReadPesanStatus']);
                 Route::post('/arsip/multiple', ['as' => 'pesan.arsip.multiple', 'uses' => 'PesanController@setMultipleArsipPesanStatus']);
                 Route::post('/reply', ['as' => 'pesan.reply.post', 'uses' => 'PesanController@replyPesan']);
+                Route::patch('/{id_pesan}/tandai-dibaca', ['as' => 'pesan.read.mark', 'uses' => 'PesanController@markAsRead']);
                 Route::get('/{id_pesan}', ['as' => 'pesan.read', 'uses' => 'PesanController@readPesan']);
             });
         });
@@ -868,7 +908,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                     Route::get('getdata', ['as' => 'surat.permohonan.getdata', 'uses' => 'PermohonanController@getData']);
                     Route::get('show/{surat}', ['as' => 'surat.permohonan.show', 'uses' => 'PermohonanController@show']);
                     Route::get('download/{surat}', ['as' => 'surat.permohonan.download', 'uses' => 'PermohonanController@download']);
-                    Route::get('setujui/{surat}', ['as' => 'surat.permohonan.setujui', 'uses' => 'PermohonanController@setujui']);
+                    Route::post('setujui/{surat}', ['as' => 'surat.permohonan.setujui', 'uses' => 'PermohonanController@setujui']);
                     Route::post('tolak/{surat}', ['as' => 'surat.permohonan.tolak', 'uses' => 'PermohonanController@tolak']);
                     Route::get('ditolak', ['as' => 'surat.permohonan.ditolak', 'uses' => 'PermohonanController@ditolak']);
                     Route::get('getdataditolak', ['as' => 'surat.permohonan.getdataditolak', 'uses' => 'PermohonanController@getDataDitolak']);
@@ -898,17 +938,15 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::get('create', 'create')->name('setting.user.create');
                 Route::post('store', 'store')->name('setting.user.store');
                 Route::put('updatePassword/{id}', 'updatePassword')->name('setting.user.updatePassword');
-                Route::put('password/{id}', 'password')->name('setting.user.password');
-                Route::post('destroy/{id}', 'destroy')->name('setting.user.destroy');
-                Route::post('active/{id}', 'active')->name('setting.user.active');
+                Route::delete('destroy/{id}', 'destroy')->name('setting.user.destroy');
+                Route::patch('active/{id}', 'active')->name('setting.user.active');
                 Route::delete('permanent-destroy/{id}', 'permanentDestroy')->name('setting.user.permanent-destroy');
             });
 
-            Route::group(['prefix' => 'user', 'controller' => UserController::class, 'middleware' => ['action_permission:access.setting']], function () {
+            // Profil sendiri bisa diakses semua user yang login; kepemilikan dicek di UserController
+            Route::group(['prefix' => 'user', 'controller' => UserController::class], function () {
                 Route::get('edit/{id}', 'edit')->name('setting.user.edit');
                 Route::put('update/{id}', 'update')->name('setting.user.update');
-                Route::get('photo-profil/{id}', 'photo')->name('setting.user.photo');
-                Route::put('update-photo/{id}', 'updatePhoto')->name('setting.user.uphoto');
             });
 
             // Widget
@@ -996,6 +1034,8 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::get('rescan', 'rescan')->name('setting.themes.rescan');
                 Route::post('clear-cache', 'clearCache')->name('setting.themes.clear-cache');
                 Route::delete('destroy/{themes}', 'destroy')->name('setting.themes.destroy');
+                Route::get('pengaturan/{themes}', 'pengaturan')->name('setting.themes.opt');
+                Route::put('pengaturan/{themes}', 'updateOptions')->name('setting.themes.opt.update');
             });
 
             // Theme upload — restricted to super-admin only (CRITICAL security boundary)
@@ -1013,11 +1053,11 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
             Route::group(['prefix' => 'info-sistem', 'controller' => LogViewerController::class, 'middleware' => ['action_permission:access.setting.info_sistem']], function () {
                 Route::get('/', 'index')->name('setting.info-sistem');
                 Route::get('/phpinfo', 'phpinfo')->name('setting.info-sistem.phpinfo');
-                Route::get('/linkstorage', 'linkStorage')->name('setting.info-sistem.linkstorage');
-                Route::get('/queuelisten', 'queueListen')->name('setting.info-sistem.queuelisten');
+                Route::post('/linkstorage', 'linkStorage')->name('setting.info-sistem.linkstorage');
+                Route::post('/queuelisten', 'queueListen')->name('setting.info-sistem.queuelisten');
                 Route::post('/store-email-smtp', 'storeEmailSmtp')->name('setting.info-sistem.store-email-smtp');
                 Route::post('/send-test-email-smtp/{email}', 'sendTestEmailSmtp')->name('setting.info-sistem.send-test-email-smtp');
-                Route::get('/migrasi', 'migrasi')->name('setting.info-sistem.migrasi');
+                Route::post('/migrasi', 'migrasi')->name('setting.info-sistem.migrasi');
                 Route::get('/log-aktivitas', \App\Http\Controllers\Setting\LogAktivitasController::class)->middleware(['action_permission:access.setting.info_sistem'])->name('setting.info-sistem.log-aktivitas');
             });
 
@@ -1029,7 +1069,7 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::get('edit/{id}', 'edit')->name('setting.navigation.edit');
                 Route::put('update/{id}', 'update')->name('setting.navigation.update');
                 Route::delete('destroy/{id}', 'destroy')->name('setting.navigation.destroy');
-                Route::get('order/{id}/{direction}', 'order')->name('setting.navigation.order');
+                Route::post('order/{id}/{direction}', 'order')->name('setting.navigation.order');
                 Route::get('/{parent_id?}', 'index')->name('setting.navigation.index');
             });
 
@@ -1045,14 +1085,19 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::match(['GET', 'POST'], '/getdata', 'getDataBackup')->name('setting.pengaturan-database.getdata');
                 Route::post('/backup-running', 'createBackup')->name('setting.pengaturan-database.runbackup');
                 Route::get('/backup-download/{file}', 'downloadBackup')->name('setting.pengaturan-database.download');
-                Route::get('/backup-delete/{file}', 'deleteBackup')->name('setting.pengaturan-database.delete');
-                Route::get('/testing', [PengaturanDatabaseController::class, 'testing']);
+                Route::delete('/backup-delete/{file}', 'deleteBackup')->name('setting.pengaturan-database.delete');
             });
 
             // Pengaturan Database (Restore)
             Route::group(['prefix' => 'restore-database', 'controller' => PengaturanDatabaseController::class, 'middleware' => ['action_permission:access.setting.database']], function () {
                 Route::get('/', 'restoreDatabase')->name('setting.pengaturan-database.restore');
                 Route::post('/restore-running', 'restoreBackup')->name('setting.pengaturan-database.runrestore');
+            });
+
+            // Pembersihan Cache
+            Route::group(['prefix' => 'cache', 'controller' => CacheController::class, 'middleware' => ['action_permission:access.setting.info_sistem']], function () {
+                Route::get('/', 'index')->name('setting.cache.index');
+                Route::post('/prune', 'prune')->name('setting.cache.prune');
             });
 
             // Jenis Dokumen
@@ -1092,8 +1137,9 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
 
     // Semua Desa
     Route::get('/api/desa', function () {
-        return DataDesa::paginate(10)->name('api.desa');
-    });
+        return DataDesa::paginate(10);
+    })->name('api.desa');
 
-    Route::get('testEmail', TestEmailController::class)->name('testEmail');
+    // Fitur uji email khusus admin yang sudah login
+    Route::get('testEmail', TestEmailController::class)->middleware('auth:web')->name('testEmail');
 });

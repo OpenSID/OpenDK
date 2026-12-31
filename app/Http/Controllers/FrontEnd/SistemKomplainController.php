@@ -37,6 +37,7 @@ use App\Models\JawabKomplain;
 use App\Models\Komplain;
 use App\Models\Penduduk;
 use App\Services\PendudukService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -197,7 +198,9 @@ class SistemKomplainController extends FrontEndController
     public function show($slug)
     {
         try {
-            $komplain = Komplain::where('slug', '=', $slug)->first();
+            $komplain = Komplain::where('slug', '=', $slug)->firstOrFail();
+        } catch (ModelNotFoundException $e) {
+            abort(404);
         } catch (\Exception $e) {
             Log::error('Komplain show failed', [
                 'error' => $e->getMessage(),
@@ -211,6 +214,31 @@ class SistemKomplainController extends FrontEndController
         $page_description = 'Detail Laporan : ' . $komplain->judul;
 
         return view('pages.komplain.show', compact('page_title', 'page_description', 'komplain'));
+    }
+
+    public function kepuasan(Request $request, $slug)
+    {
+        $request->validate([
+            'nilai_kepuasan' => 'required|integer|between:1,5',
+        ], [
+            'nilai_kepuasan.required' => 'Penilaian kepuasan harus dipilih.',
+            'nilai_kepuasan.between' => 'Penilaian kepuasan harus bernilai 1 sampai 5.',
+        ]);
+
+        $komplain = Komplain::where('slug', '=', $slug)->firstOrFail();
+
+        // Penilaian kepuasan (issue #501) hanya untuk komplain yang sudah selesai.
+        if ($komplain->status !== 'SELESAI') {
+            return back()->with('error', 'Penilaian kepuasan hanya dapat diberikan untuk komplain yang sudah selesai.');
+        }
+
+        if ($komplain->nilai_kepuasan !== null) {
+            return back()->with('error', 'Komplain ini sudah diberi penilaian kepuasan. Terima kasih atas penilaian Anda.');
+        }
+
+        $komplain->update(['nilai_kepuasan' => (int) $request->input('nilai_kepuasan')]);
+
+        return back()->with('success', 'Terima kasih atas penilaian kepuasan Anda.');
     }
 
     public function reply(Request $request, $id)

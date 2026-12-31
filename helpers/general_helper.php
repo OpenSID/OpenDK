@@ -30,7 +30,6 @@
  */
 
 use App\Http\Controllers\Helpers\Parsedown;
-use App\Models\DataDesa;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\Themes;
@@ -40,7 +39,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use voku\helper\AntiXSS;
-use willvincent\Feeds\Facades\FeedsFacade;
 
 /*
  * Parsing url image dari rss feed description
@@ -471,10 +469,57 @@ if (! function_exists('bersihkan_xss')) {
     function bersihkan_xss($str)
     {
         $antiXSS = new AntiXSS;
+        // iframe dibiarkan lolos dari AntiXSS agar embed dari editor (TinyMCE
+        // plugin media) tetap bisa tampil. Iframe ke host lain dibuang di bawah.
         $antiXSS->removeEvilHtmlTags(['iframe']);
         $antiXSS->addEvilAttributes(['http-equiv', 'content']);
 
-        return $antiXSS->xss_clean($str);
+        return bersihkan_iframe_asing($antiXSS->xss_clean($str));
+    }
+}
+
+if (! function_exists('bersihkan_iframe_asing')) {
+    /**
+     * Pertahankan iframe hanya jika sumbernya host embed yang dikenal, buang sisanya.
+     */
+    function bersihkan_iframe_asing($html)
+    {
+        return preg_replace_callback(
+            '~<iframe\b[^>]*>(?:.*?</iframe\s*>)?~is',
+            function (array $potongan) {
+                if (preg_match('~(?<![\w-])src\s*=\s*(["\']?)([^"\'\s>]+)\1~i', $potongan[0], $src)
+                    && iframe_src_diizinkan(html_entity_decode($src[2]))) {
+                    return $potongan[0];
+                }
+
+                return '';
+            },
+            $html
+        );
+    }
+}
+
+if (! function_exists('iframe_src_diizinkan')) {
+    /**
+     * Hanya HTTPS ke host embed video dan peta yang dikenal.
+     */
+    function iframe_src_diizinkan(string $url): bool
+    {
+        $bagian = parse_url(trim($url));
+
+        if (($bagian['scheme'] ?? '') !== 'https' || empty($bagian['host'])) {
+            return false;
+        }
+
+        $host = strtolower($bagian['host']);
+        $path = $bagian['path'] ?? '/';
+
+        return match (true) {
+            in_array($host, ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'], true) => str_starts_with($path, '/embed/'),
+            $host === 'player.vimeo.com' => str_starts_with($path, '/video/'),
+            $host === 'www.google.com' => str_starts_with($path, '/maps/embed'),
+            default => false,
+        };
     }
 }
 
@@ -523,9 +568,22 @@ if (! function_exists('scan_themes')) {
                 'path' => $theme->getPath(),
                 'screenshot' => $theme->getScreenshotImageUrl(),
                 'system' => true,
-                'options' => null,
             ]);
         }
+    }
+}
+
+if (! function_exists('theme_option')) {
+    /**
+     * Nilai opsi tema aktif: nilai tersimpan, lalu default config.json, lalu $default.
+     */
+    function theme_option(string $key, mixed $default = null): mixed
+    {
+        $nilai = app(\App\Services\ThemeOptionService::class)->nilaiTemaAktif();
+        $nilaiKey = $nilai[$key] ?? null;
+
+        // Nilai kosong ('' atau null) dianggap belum diisi, sehingga $default dipakai.
+        return $nilaiKey === null || $nilaiKey === '' ? $default : $nilaiKey;
     }
 }
 
@@ -550,34 +608,7 @@ if (! function_exists('theme_active')) {
 if (! function_exists('getFeeds')) {
     function getFeeds()
     {
-        return cache()->remember('feeds_desa', 60 * 60, function () {
-            $all_desa = DataDesa::websiteUrl()->get()
-                ->map(function ($desa) {
-                    return $desa->website_url_feed;
-                })->all();
-
-            $feeds = [];
-            foreach ($all_desa as $desa) {
-                $getFeeds = FeedsFacade::make($desa['website'], 5, true);
-                foreach ($getFeeds->get_items() as $item) {
-                    $feeds[] = [
-                        'desa_id' => $desa['desa_id'],
-                        'nama_desa' => $desa['nama'],
-                        'feed_link' => $item->get_feed()->get_permalink(),
-                        'feed_title' => $item->get_feed()->get_title(),
-                        'link' => $item->get_link(),
-                        'date' => \Carbon\Carbon::parse($item->get_date('U')),
-                        'author' => $item->get_author()->get_name() ?? 'Administrator',
-                        'title' => $item->get_title(),
-                        'image' => get_tag_image($item->get_description()),
-                        'description' => strip_tags(substr(str_replace(['&amp;', 'nbsp;', '[...]'], '', $item->get_description()), 0, 250).'[...]'),
-                        'content' => $item->get_content(),
-                    ];
-                }
-            }
-
-            return $feeds ?? null;
-        });
+        return app(\App\Services\DesaService::class)->getFeeds();
     }
 }
 

@@ -22,7 +22,7 @@
         <div class="box box-primary">
             <div class="box-header with-border">
                 {{-- @include('forms.btn-social', ['import_url' => auth()->user()->can('access.data.jabatan.import') ? route('data.jabatan.import') : null]) --}}
-                @include('forms.btn-social', ['import_url' => auth()->user()->can('access.data.jabatan.create') ? route('data.jabatan.create') : null])
+                @include('forms.btn-social', ['create_url' => auth()->user()->can('access.data.jabatan.create') ? route('data.jabatan.create') : null])
             </div>
             <div class="box-body">
                 <div class="table-responsive">

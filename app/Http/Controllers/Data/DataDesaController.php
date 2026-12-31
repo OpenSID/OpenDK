@@ -31,10 +31,12 @@
 
 namespace App\Http\Controllers\Data;
 
+use App\Support\OutboundHttp;
 use App\Exports\ExportDataDesa;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DesaRequest;
 use App\Models\DataDesa;
+use App\Services\ApiCacheInvalidator;
 use GuzzleHttp\Client;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -49,7 +51,7 @@ class DataDesaController extends Controller
     public function __construct()
     {
         parent::__construct();
-        $this->client = new Client();
+        $this->client = new Client(OutboundHttp::guzzleOptions());
     }
 
     /**
@@ -284,6 +286,9 @@ class DataDesaController extends Controller
                         'desa_id' => $value['kode_desa'],
                     ], $insert);
                 }
+
+                // updateOrInsert tidak memicu event model, jadi cache API desa dibersihkan di sini.
+                app(ApiCacheInvalidator::class)->bersihkan(DataDesa::class);
             }
         } catch (\Exception $e) {
             Log::error('Data Desa sync from kecamatan failed', [

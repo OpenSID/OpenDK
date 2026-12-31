@@ -31,6 +31,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Observers\ApiCacheObserver;
 use App\Rules\SafeFileContent;
 use App\Services\ActivityLogService;
@@ -39,13 +40,16 @@ use App\Support\Collection;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\AliasLoader;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -97,6 +101,8 @@ class AppServiceProvider extends ServiceProvider
             $model::observe(ApiCacheObserver::class);
         }
 
+        $this->configureRateLimiting();
+
         if (sudahInstal()) {
             $this->penduduk();
             $this->config();
@@ -144,6 +150,141 @@ class AppServiceProvider extends ServiceProvider
                 'attempted_username' => $event->username ?? null,
             ], $userId);
         });
+    }
+
+    /**
+     * Rate limiter untuk login dan OTP (issue #1410).
+     * (Sebelumnya di RouteServiceProvider::configureRateLimiting()).
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('login', function (Request $request) {
+            $maxAttempts = max(1, (int) config('security.rate_limit.login.max_attempts'));
+            $decayMinutes = max(1, (int) config('security.rate_limit.login.decay_minutes'));
+
+            $identifier = $this->extractAndValidateIdentifier($request);
+
+            return Limit::perMinute($maxAttempts, $decayMinutes)
+                ->by($this->rateLimitKey('login', $request, $identifier));
+        });
+
+        RateLimiter::for('otp', function (Request $request) {
+            $maxAttempts = max(1, (int) config('security.rate_limit.otp.max_attempts'));
+            $decayMinutes = max(1, (int) config('security.rate_limit.otp.decay_minutes'));
+
+            $identifier = $this->extractAndValidateIdentifier($request);
+
+            return Limit::perMinute($maxAttempts, $decayMinutes)
+                ->by($this->rateLimitKey('otp', $request, $identifier));
+        });
+    }
+
+    /**
+     * Kunci rate limit: nama limiter + IP klien + identifier.
+     *
+     * $request->ip() hanya memakai X-Forwarded-For bila request datang dari
+     * proxy yang dipercaya (TrustProxies). Jangan membaca header proxy secara
+     * langsung: klien bisa mengisinya dengan nilai acak di setiap request
+     * untuk mendapat bucket baru dan melewati batas.
+     */
+    protected function rateLimitKey(string $limiter, Request $request, ?string $identifier): string
+    {
+        return $limiter.'|'.$request->ip().'|'.($identifier ?? '');
+    }
+
+    /**
+     * Tentukan identifier rate limit sesuai endpoint.
+     *
+     * Identifier hanya diambil dari field yang benar-benar dipakai endpoint
+     * tersebut. Field lain (misalnya `email` di endpoint OTP/2FA) diabaikan,
+     * karena klien bisa mengisinya dengan nilai acak di setiap request untuk
+     * mendapat hitungan baru dan melewati batas.
+     *
+     * - POST /login               : input `email`
+     * - POST /otp/request-login   : input `identifier` (email atau nama),
+     *                               dipetakan ke id pengguna bila ditemukan
+     * - POST /2fa/verify-login    : id pengguna di session `two-factor:auth`
+     * - lainnya (/otp/resend, /otp/verify-login): id pengguna yang login,
+     *   atau id pengguna di session `otp_login` / `two-factor:auth`
+     */
+    protected function extractAndValidateIdentifier(Request $request): ?string
+    {
+        if ($request->is('login')) {
+            return $this->normalizeIdentifier($request->input('email'));
+        }
+
+        if ($request->is('otp/request-login')) {
+            return $this->otpLoginIdentifier($request->input('identifier'));
+        }
+
+        if ($request->is('2fa/verify-login')) {
+            return $this->userIdentifier(data_get($request->session()->get('two-factor:auth'), 'id'));
+        }
+
+        return $this->userIdentifier(
+            $request->user()?->getAuthIdentifier()
+                ?? data_get($request->session()->get('otp_login'), 'user_id')
+                ?? data_get($request->session()->get('two-factor:auth'), 'id')
+        );
+    }
+
+    /**
+     * Identifier untuk /otp/request-login.
+     *
+     * Endpoint ini menerima email atau nama. Agar satu akun tidak mendapat
+     * jatah dua kali lipat (sekali lewat email, sekali lewat nama), identifier
+     * dipetakan ke id pengguna bila penggunanya ditemukan.
+     */
+    protected function otpLoginIdentifier(mixed $value): ?string
+    {
+        $identifier = $this->normalizeIdentifier($value);
+
+        if ($identifier === null) {
+            return null;
+        }
+
+        $userId = User::query()
+            ->where('email', $identifier)
+            ->orWhere('name', $identifier)
+            ->value('id');
+
+        return $userId !== null ? $this->userIdentifier($userId) : $identifier;
+    }
+
+    /**
+     * Identifier berbasis id pengguna, diberi awalan agar tidak bertabrakan
+     * dengan identifier berupa email/nama.
+     */
+    protected function userIdentifier(mixed $userId): ?string
+    {
+        $userId = $this->normalizeIdentifier($userId);
+
+        return $userId !== null ? 'user:'.$userId : null;
+    }
+
+    /**
+     * Normalisasi identifier: hanya nilai skalar, tanpa karakter kontrol,
+     * maksimal 320 karakter (RFC 5321), di-trim dan huruf kecil.
+     *
+     * Karakter lain (misalnya `+` pada email) tidak dibuang, supaya dua alamat
+     * yang berbeda tidak berbagi hitungan. Kunci akhirnya di-hash oleh
+     * ThrottleRequests, jadi aman dipakai sebagai cache key.
+     */
+    protected function normalizeIdentifier(mixed $value): ?string
+    {
+        if (! is_scalar($value) || is_bool($value)) {
+            return null;
+        }
+
+        $identifier = preg_replace('/[\x00-\x1F\x7F]/u', '', (string) $value);
+
+        if ($identifier === null) {
+            return null;
+        }
+
+        $identifier = mb_strtolower(trim(mb_substr($identifier, 0, 320)));
+
+        return $identifier !== '' ? $identifier : null;
     }
 
     /**

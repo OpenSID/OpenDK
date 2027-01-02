@@ -122,6 +122,62 @@ test('komplain store with valid data', function () {
     ]);
 });
 
+test('id tracking ditampilkan ke pelapor sesudah kirim dan bisa dipakai melacak', function () {
+    SettingAplikasi::where('key', 'sinkronisasi_database_gabungan')->first()?->update([
+        'value' => 0,
+    ]);
+
+    $penduduk = Penduduk::inRandomOrder()->first();
+
+    if (! $penduduk) {
+        return;
+    }
+
+    $judul = 'Komplain Tracking ID ' . uniqid();
+
+    try {
+        $response = $this->post(route('sistem-komplain.store'), [
+            'nik' => $penduduk->nik,
+            'judul' => $judul,
+            'kategori' => 'infrastruktur',
+            'laporan' => 'Laporan untuk menguji ID tracking.',
+            'captcha' => '1234',
+            'tanggal_lahir' => $penduduk->tanggal_lahir,
+        ]);
+
+        $response->assertRedirect(route('sistem-komplain.index'));
+        $response->assertSessionHas('komplain_tracking_id');
+
+        $komplain = Komplain::where('judul', $judul)->firstOrFail();
+        $this->assertSame('REVIEW', $komplain->status);
+        $response->assertSessionHas('komplain_tracking_id', $komplain->komplain_id);
+
+        // ID tampil di halaman tujuan redirect, bukan hanya di session.
+        $this->followingRedirects()
+            ->post(route('sistem-komplain.store'), [
+                'nik' => $penduduk->nik,
+                'judul' => $judul . ' tampil',
+                'kategori' => 'infrastruktur',
+                'laporan' => 'Laporan untuk menguji tampilan ID tracking.',
+                'captcha' => '1234',
+                'tanggal_lahir' => $penduduk->tanggal_lahir,
+            ])
+            ->assertOk()
+            ->assertSee('ID Tracking Keluhan Anda')
+            ->assertSee((string) Komplain::where('judul', $judul . ' tampil')->value('komplain_id'));
+
+        // Tracking dengan ID yang ditampilkan menemukan komplain tersebut.
+        $this->post(route('sistem-komplain.tracking'), [
+            'tracking_id' => $komplain->komplain_id,
+        ])->assertRedirect(route('sistem-komplain.komplain', $komplain->slug));
+    } finally {
+        Komplain::where('judul', 'like', $judul . '%')->delete();
+        SettingAplikasi::where('key', 'sinkronisasi_database_gabungan')->first()?->update([
+            'value' => 1,
+        ]);
+    }
+});
+
 test('detail komplain dengan slug tidak ada mengembalikan 404', function () {
     $response = $this->get(route('sistem-komplain.komplain', ['slug' => 'slug-ngawur-tidak-ada']));
 

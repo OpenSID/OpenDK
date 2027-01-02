@@ -3,6 +3,13 @@
 @section('content')
     <div class="col-md-8">
         @include('partials.flash_message')
+        @if ($trackingId = Session::get('komplain_tracking_id'))
+            <div class="alert alert-info alert-dismissible">
+                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                <h4><i class="icon fa fa-search"></i> ID Tracking Keluhan Anda: {{ $trackingId }}</h4>
+                <p>Simpan ID tracking ini. Gunakan ID tersebut pada form <strong>Lacak Keluhan Anda</strong> untuk melihat status dan tindak lanjut keluhan Anda.</p>
+            </div>
+        @endif
         <div class="box box-primary">
             <div class="box-header">
                 <i class="fa fa-comments"></i>

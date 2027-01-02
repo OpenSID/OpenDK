@@ -135,7 +135,7 @@
 
                             <div class="avatar-upload">
                                 <div class="avatar-edit">
-                                    <input type='file' id="lampiran4" name="lampiran3" accept="image/*" />
+                                    <input type='file' id="lampiran4" name="lampiran4" accept="image/*" />
                                     <label for="lampiran4"></label>
                                 </div>
                                 <div class="avatar-preview">

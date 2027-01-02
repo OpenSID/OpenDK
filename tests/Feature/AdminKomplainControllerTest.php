@@ -113,6 +113,9 @@ test('show', function () {
 
     $response->assertStatus(200);
     $response->assertViewIs('sistem_komplain.show');
+    // Hidden komplain_id harus berisi ID agar refresh_jawaban() memuat tindak lanjut.
+    $response->assertSee('id="komplain_id"', false);
+    $response->assertSee('value="' . $komplain->komplain_id . '"', false);
 });
 
 test('edit', function () {

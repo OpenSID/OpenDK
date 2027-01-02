@@ -30,6 +30,7 @@
  */
 
 use App\Http\Controllers\FrontEnd\SistemKomplainController;
+use App\Models\JawabKomplain;
 use App\Models\Komplain;
 use App\Models\Penduduk;
 use App\Models\SettingAplikasi;
@@ -126,4 +127,38 @@ test('detail komplain dengan slug tidak ada mengembalikan 404', function () {
     $response = $this->get(route('sistem-komplain.komplain', ['slug' => 'slug-ngawur-tidak-ada']));
 
     $response->assertNotFound();
+});
+
+test('form kirim komplain memiliki input lampiran1 sampai lampiran4 masing-masing satu', function () {
+    $response = $this->get(route('sistem-komplain.kirim'));
+
+    $response->assertStatus(200);
+    foreach (['lampiran1', 'lampiran2', 'lampiran3', 'lampiran4'] as $lampiran) {
+        expect(substr_count($response->getContent(), 'name="' . $lampiran . '"'))->toBe(1);
+    }
+});
+
+test('jawabans mengembalikan balasan admin untuk id komplain yang valid', function () {
+    $komplain = Komplain::factory()->create();
+    $jawab = JawabKomplain::factory()->create([
+        'komplain_id' => $komplain->komplain_id,
+        'penjawab' => 'Admin',
+        'jawaban' => 'Balasan admin untuk pengujian jawabans.',
+    ]);
+
+    try {
+        $response = $this->get(route('sistem-komplain.jawabans', ['id' => $komplain->komplain_id]));
+
+        $response->assertStatus(200);
+        $response->assertSee('Balasan admin untuk pengujian jawabans.');
+    } finally {
+        $jawab->delete();
+        $komplain->delete();
+    }
+});
+
+test('jawabans dengan id kosong atau tidak ada mengembalikan 404 bukan 500', function () {
+    $this->get(route('sistem-komplain.jawabans', ['id' => '']))->assertNotFound();
+    $this->get(route('sistem-komplain.jawabans'))->assertNotFound();
+    $this->get(route('sistem-komplain.jawabans', ['id' => 'id-ngawur-tidak-ada']))->assertNotFound();
 });

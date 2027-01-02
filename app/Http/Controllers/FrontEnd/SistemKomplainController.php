@@ -296,8 +296,8 @@ class SistemKomplainController extends FrontEndController
 
     public function getJawabans(Request $request)
     {
-        $jawabans = JawabKomplain::where('komplain_id', $request->input('id'))->orderBy('id', 'desc')->get();
-        $komplain = Komplain::where('komplain_id', $request->input('id'))->get()[0];
+        $komplain = Komplain::where('komplain_id', $request->input('id'))->firstOrFail();
+        $jawabans = JawabKomplain::where('komplain_id', $komplain->komplain_id)->orderBy('id', 'desc')->get();
 
         return view('pages.komplain.jawabans', compact('jawabans', 'komplain'))->render();
     }

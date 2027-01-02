@@ -82,7 +82,7 @@
                                     <div class="row">
                                         <div class="col-md-12">
                                             <h5 class="bg-primary" style="padding: 2px;">TINDAK LANJUT:</h5>
-                                            {{ html()->hidden('komplain_id')->id('komplain_id') }}
+                                            {{ html()->hidden('komplain_id', $komplain->komplain_id)->id('komplain_id') }}
                                             <div id="jawabans"></div>
                                         </div>
                                     </div>

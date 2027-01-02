@@ -1086,6 +1086,191 @@ paths:
               required:
                 - desa_id
                 - nomor
+  /api/v1/registrasi-surat:
+    post:
+      summary: 'Permintaan nomor registrasi surat dari OpenSID (multipart).'
+      operationId: permintaanNomorRegistrasiSuratDariOpenSIDMultipart
+      description: 'Desa mengirim draft surat sebelum dicetak; petugas kecamatan menyetujui atau menolak di menu Layanan Surat > Registrasi Surat. Mengirim ulang desa_id + id_surat_desa yang sama saat masih menunggu memperbarui permintaan, sesudah ditolak mengajukan ulang, dan sesudah disetujui ditolak 409 agar nomor tidak berubah.'
+      parameters: []
+      responses:
+        201:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  status: success
+                  message: 'Permintaan nomor registrasi berhasil disimpan'
+                  data:
+                    id: 1
+                    desa_id: 33.24.03.2008
+                    id_surat_desa: 1
+                    status: menunggu
+                    nomor_registrasi: null
+                    alasan_tolak: null
+                    diperbarui: false
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: 'Permintaan nomor registrasi berhasil disimpan'
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      desa_id:
+                        type: string
+                        example: 33.24.03.2008
+                      id_surat_desa:
+                        type: integer
+                        example: 1
+                      status:
+                        type: string
+                        example: menunggu
+                      nomor_registrasi:
+                        type: string
+                        nullable: true
+                        example: REG/001/2027
+                      alasan_tolak:
+                        type: string
+                        nullable: true
+                        example: null
+                      diperbarui:
+                        type: boolean
+                        example: false
+        200:
+          description: 'Permintaan yang sama dikirim ulang dan diperbarui atau diajukan ulang sesudah ditolak'
+        409:
+          description: 'Permintaan sudah disetujui dan tidak dapat diubah'
+        422:
+          description: 'Validasi gagal (desa tidak dikenal atau draft bukan PDF maks 2 MB)'
+      tags:
+        - 'OpenSID Integration'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                desa_id:
+                  type: string
+                  description: 'Kode desa.'
+                  example: 33.24.03.2008
+                id_surat_desa:
+                  type: integer
+                  description: 'ID surat/draft di OpenSID.'
+                  example: 1
+                judul:
+                  type: string
+                  description: 'Judul surat.'
+                  example: 'Surat Keterangan Domisili'
+                jenis_surat:
+                  type: string
+                  description: 'Jenis surat.'
+                  example: 'Surat Keterangan'
+                tanggal_surat:
+                  type: string
+                  format: date
+                  description: 'Tanggal surat (Y-m-d).'
+                  example: '2027-01-02'
+                keterangan:
+                  type: string
+                  description: 'Keterangan tambahan.'
+                  example: 'Untuk keperluan administrasi'
+                file:
+                  type: string
+                  format: binary
+                  description: 'Draft surat PDF maks 2 MB (opsional).'
+              required:
+                - desa_id
+                - id_surat_desa
+                - judul
+                - jenis_surat
+                - tanggal_surat
+    get:
+      summary: 'Ambil status dan nomor registrasi surat milik desa.'
+      operationId: ambilStatusNomorRegistrasiSuratMilikDesa
+      description: 'Ter-scope desa_id: desa lain tidak dapat membaca permintaan desa ini.'
+      parameters:
+        -
+          in: query
+          name: desa_id
+          description: 'Kode desa.'
+          example: 33.24.03.2008
+          required: true
+          schema:
+            type: string
+            description: 'Kode desa.'
+            example: 33.24.03.2008
+        -
+          in: query
+          name: id_surat_desa
+          description: 'ID surat/draft di OpenSID.'
+          example: 1
+          required: true
+          schema:
+            type: integer
+            description: 'ID surat/draft di OpenSID.'
+            example: 1
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  status: success
+                  message: 'Status nomor registrasi ditemukan'
+                  data:
+                    id: 1
+                    desa_id: 33.24.03.2008
+                    id_surat_desa: 1
+                    status: disetujui
+                    nomor_registrasi: REG/001/2027
+                    alasan_tolak: null
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: 'Status nomor registrasi ditemukan'
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      desa_id:
+                        type: string
+                        example: 33.24.03.2008
+                      id_surat_desa:
+                        type: integer
+                        example: 1
+                      status:
+                        type: string
+                        example: disetujui
+                      nomor_registrasi:
+                        type: string
+                        nullable: true
+                        example: REG/001/2027
+                      alasan_tolak:
+                        type: string
+                        nullable: true
+                        example: null
+        404:
+          description: 'Permintaan nomor registrasi tidak ditemukan untuk desa tersebut'
+        422:
+          description: 'Validasi gagal (desa tidak dikenal)'
+      tags:
+        - 'OpenSID Integration'
   /api/frontend/v1/statistik-penduduk/ringkasan-desa:
     get:
       summary: 'Ringkasan penduduk per desa untuk satu tahun: total, laki-laki, dan perempuan.'

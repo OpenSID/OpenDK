@@ -185,7 +185,9 @@ class SistemKomplainController extends FrontEndController
             return back()->withInput()->with('error', 'Komplain gagal dikirim!');
         }
 
-        return redirect()->route('sistem-komplain.index')->with('success', 'Komplain berhasil dikirim. Tunggu Admin untuk di review terlebih dahulu!');
+        return redirect()->route('sistem-komplain.index')
+            ->with('success', 'Komplain berhasil dikirim. Tunggu Admin untuk di review terlebih dahulu!')
+            ->with('komplain_tracking_id', $komplain->komplain_id);
     }
 
     /**

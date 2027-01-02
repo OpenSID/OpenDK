@@ -425,6 +425,10 @@
                             </li>
                             <li {{ Request::is(['surat/arsip*']) ? 'class=active' : '' }}><a href="{{ route('surat.arsip') }}"><i class="fa fa-folder-open"></i>Arsip</a>
                             </li>
+                            @can('access.surat.registrasi.view')
+                                <li {{ Request::is(['surat/registrasi*']) ? 'class=active' : '' }}><a href="{{ route('surat.registrasi.index') }}"><i class="fa fa-list-ol"></i>Registrasi Surat</a>
+                                </li>
+                            @endcan
                             <li {{ Request::is(['surat/pengaturan*']) ? 'class=active' : '' }}><a href="{{ route('surat.pengaturan') }}"><i class="fa fa-gear"></i>Pengaturan</a>
                             </li>
                         </ul>

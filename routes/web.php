@@ -914,6 +914,16 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                 Route::get('/pengaturan', ['as' => 'surat.pengaturan', 'uses' => 'SuratController@pengaturan']);
                 Route::put('/pengaturan/update', ['as' => 'surat.pengaturan.update', 'uses' => 'SuratController@pengaturan_update']);
             });
+
+            // registrasi surat (nomor registrasi kecamatan untuk desa)
+            Route::group(['prefix' => 'surat/registrasi', 'middleware' => ['action_permission:access.surat.registrasi']], function () {
+                Route::get('/', ['as' => 'surat.registrasi.index', 'uses' => 'RegistrasiSuratController@index']);
+                Route::get('getdata', ['as' => 'surat.registrasi.getdata', 'uses' => 'RegistrasiSuratController@getData']);
+                Route::get('show/{id}', ['as' => 'surat.registrasi.show', 'uses' => 'RegistrasiSuratController@show']);
+                Route::get('berkas/{id}', ['as' => 'surat.registrasi.berkas', 'uses' => 'RegistrasiSuratController@berkas']);
+                Route::put('setujui/{id}', ['as' => 'surat.registrasi.setujui', 'uses' => 'RegistrasiSuratController@setujui']);
+                Route::put('tolak/{id}', ['as' => 'surat.registrasi.tolak', 'uses' => 'RegistrasiSuratController@tolak']);
+            });
         });
 
         /**

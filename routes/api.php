@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\PendudukController;
 use App\Http\Controllers\Api\PesanController;
 use App\Http\Controllers\Api\ProfilDesaController;
 use App\Http\Controllers\Api\ProgamBantuanController;
+use App\Http\Controllers\Api\RegistrasiSuratController;
 use App\Http\Controllers\Api\SuratController;
 use Illuminate\Support\Facades\Route;
 
@@ -130,6 +131,14 @@ Route::group(['prefix' => 'v1', 'middleware' => 'xss_sanitization'], function ()
             Route::get('/', 'index');
             Route::post('kirim', 'store');
             Route::get('download', 'download');
+        });
+
+        /**
+         * Registrasi Surat
+         */
+        Route::group(['prefix' => 'registrasi-surat', 'controller' => RegistrasiSuratController::class], function () {
+            Route::post('/', 'store');
+            Route::get('/', 'show');
         });
     });
 

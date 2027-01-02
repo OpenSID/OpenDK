@@ -86,6 +86,8 @@ class RoleSpatieSeeder extends Seeder
         'access.data.lembaga'               => ['view', 'create', 'edit', 'delete'],
         // Admin Komplain
         'access.admin_komplain'             => ['view', 'edit', 'delete'],
+        // Layanan Surat
+        'access.surat.registrasi'           => ['view', 'edit'],
         // Setting
         'access.setting.user'               => ['view', 'create', 'edit', 'delete'],
         'access.setting.role'               => ['view', 'create', 'edit', 'delete'],
@@ -166,6 +168,7 @@ class RoleSpatieSeeder extends Seeder
             'access.admin_komplain',
             'access.pesan',
             'access.surat',
+            'access.surat.registrasi',
             'access.setting',
             'access.setting.user',
             'access.setting.role',

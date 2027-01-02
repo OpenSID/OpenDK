@@ -676,6 +676,14 @@ Route::group(['middleware' => ['installed', 'xss_sanitization']], function () {
                     Route::get('export-excel-by-id/{data}', ['as' => 'data.laporan-penduduk.export-excel.by-id', 'uses' => 'LaporanPendudukController@exportExcelById']);
                 });
 
+                // Dokumen Desa
+                Route::group(['prefix' => 'dokumen-desa', 'middleware' => ['action_permission:access.data.dokumen_desa']], function () {
+                    Route::get('/', ['as' => 'data.dokumen-desa.index', 'uses' => 'DokumenDesaController@index']);
+                    Route::match(['GET', 'POST'], 'getdata', ['as' => 'data.dokumen-desa.getdata', 'uses' => 'DokumenDesaController@getData']);
+                    Route::get('download/{id}', ['as' => 'data.dokumen-desa.download', 'uses' => 'DokumenDesaController@download']);
+                    Route::delete('destroy/{id}', ['as' => 'data.dokumen-desa.destroy', 'uses' => 'DokumenDesaController@destroy']);
+                });
+
                 // AKI & AKB
                 Route::group(['prefix' => 'aki-akb', 'middleware' => ['action_permission:access.data.aki_akb']], function () {
                     Route::get('/', ['as' => 'data.aki-akb.index', 'uses' => 'AKIAKBController@index']);

@@ -473,6 +473,97 @@ paths:
               required:
                 - desa_id
                 - laporan_penduduk
+  /api/v1/dokumen-desa:
+    post:
+      summary: 'Sinkronisasi dokumen desa dari OpenSID (multipart).'
+      operationId: sinkronisasiDokumenDesaDariOpenSIDMultipart
+      description: 'Satu dokumen per request. Mengirim ulang desa_id + id_dokumen_desa yang sama menimpa file dan metadata dokumen sebelumnya. Dokumen hanya dapat dilihat admin kecamatan, tidak tampil publik.'
+      parameters: []
+      responses:
+        201:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  status: success
+                  message: 'Dokumen desa berhasil disimpan'
+                  data:
+                    id: 1
+                    desa_id: 33.24.03.2008
+                    id_dokumen_desa: 1
+                    diperbarui: false
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: 'Dokumen desa berhasil disimpan'
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      desa_id:
+                        type: string
+                        example: 33.24.03.2008
+                      id_dokumen_desa:
+                        type: integer
+                        example: 1
+                      diperbarui:
+                        type: boolean
+                        example: false
+        200:
+          description: 'Dokumen yang sama dikirim ulang dan diperbarui'
+        422:
+          description: 'Validasi gagal (desa tidak dikenal, jenis tidak dikenal, atau file tidak diizinkan)'
+      tags:
+        - 'OpenSID Integration'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                desa_id:
+                  type: string
+                  description: 'Kode desa.'
+                  example: 33.24.03.2008
+                id_dokumen_desa:
+                  type: integer
+                  description: 'ID dokumen di OpenSID.'
+                  example: 1
+                judul:
+                  type: string
+                  description: 'Judul dokumen.'
+                  example: 'Informasi Publik 2027'
+                jenis:
+                  type: string
+                  description: 'Jenis dokumen: informasi_publik, perdes, perkades, laporan, lainnya.'
+                  example: informasi_publik
+                tahun:
+                  type: integer
+                  description: 'Tahun dokumen.'
+                  example: 2027
+                keterangan:
+                  type: string
+                  description: 'Keterangan tambahan.'
+                  example: 'Dokumen informasi publik tahun 2027'
+                file:
+                  type: string
+                  format: binary
+                  description: 'File dokumen pdf/doc/docx/xls/xlsx/odt/ods maks 10 MB.'
+              required:
+                - desa_id
+                - id_dokumen_desa
+                - judul
+                - jenis
+                - file
+
   /api/v1/pesan:
     post:
       summary: 'Kirim pesan baru atau balas pesan dari OpenSID.'

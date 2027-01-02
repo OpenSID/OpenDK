@@ -31,6 +31,7 @@
 
 use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\DokumenDesaController;
 use App\Http\Controllers\Api\LaporanApbdesController;
 use App\Http\Controllers\Api\LaporanPendudukController;
 use App\Http\Controllers\Api\PembangunanController;
@@ -93,6 +94,13 @@ Route::group(['prefix' => 'v1', 'middleware' => 'xss_sanitization'], function ()
          * Laporan Penduduk
          */
         Route::group(['prefix' => 'laporan-penduduk', 'controller' => LaporanPendudukController::class], function () {
+            Route::post('/', 'store');
+        });
+
+        /**
+         * Dokumen Desa
+         */
+        Route::group(['prefix' => 'dokumen-desa', 'controller' => DokumenDesaController::class], function () {
             Route::post('/', 'store');
         });
 

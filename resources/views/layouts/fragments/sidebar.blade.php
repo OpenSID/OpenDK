@@ -216,8 +216,8 @@
                                     </ul>
                                 </li>
                             @endcanany
-                            @can('access.data.keluarga')
-                                <li class="treeview {{ Request::is(['data/penduduk*', 'data/keluarga*', 'data/data-suplemen*', 'data/laporan-penduduk*']) ? 'active' : '' }}">
+                            @canany(['access.data.keluarga', 'access.data.dokumen_desa'])
+                                <li class="treeview {{ Request::is(['data/penduduk*', 'data/keluarga*', 'data/data-suplemen*', 'data/laporan-penduduk*', 'data/dokumen-desa*']) ? 'active' : '' }}">
                                     <a href="#"><i class="fa fa-circle-o"></i>Kependudukan
                                         <span class="pull-right-container">
                                             <i class="fa fa-angle-left pull-right"></i>
@@ -246,9 +246,15 @@
                                                     Penduduk</a>
                                             </li>
                                         @endcan
+                                        @can('access.data.dokumen_desa')
+                                            <li {{ Request::is(['data/dokumen-desa*']) ? 'class=active' : '' }}>
+                                                <a href="{{ route('data.dokumen-desa.index') }}"><i class="fa fa-circle-o"></i>Dokumen
+                                                    Desa</a>
+                                            </li>
+                                        @endcan
                                     </ul>
                                 </li>
-                            @endcan
+                            @endcanany
 
                             @can('access.data.imunisasi')
                                 <li class="treeview {{ Request::is(['data/aki-akb*', 'data/imunisasi*', 'data/epidemi-penyakit*', 'data/toilet-sanitasi*']) ? 'active' : '' }}">

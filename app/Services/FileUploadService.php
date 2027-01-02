@@ -15,7 +15,8 @@ class FileUploadService
         UploadedFile $file,
         string $directory,
         array $allowedMimes = [],
-        int $maxSize = 2048
+        int $maxSize = 2048,
+        string $disk = 'public'
     ): string {
         // 1. Validate MIME type
         $this->validateMimeType($file, $allowedMimes);
@@ -42,7 +43,7 @@ class FileUploadService
         $path = trim($directory . '/' . $safeFileName, '/');
 
         try {
-            Storage::disk('public')->put($path, $stream);
+            Storage::disk($disk)->put($path, $stream);
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);
@@ -75,10 +76,10 @@ class FileUploadService
     /**
      * Delete file
      */
-    public function delete(string $path): bool
+    public function delete(string $path, string $disk = 'public'): bool
     {
-        if (Storage::disk('public')->exists($path)) {
-            return Storage::disk('public')->delete($path);
+        if (Storage::disk($disk)->exists($path)) {
+            return Storage::disk($disk)->delete($path);
         }
 
         return false;
@@ -193,7 +194,8 @@ class FileUploadService
         return match ($category) {
             'image' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
             'document' => ['application/pdf', 'application/msword',
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'application/vnd.oasis.opendocument.text'],
             'spreadsheet' => ['application/vnd.ms-excel',
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 'text/csv'],
